@@ -3,6 +3,9 @@ import {
   type AgentTool, type Citation, type ToolResult,
   asInt, asNumber, asString,
 } from './types.js';
+import {
+  conditionTerms, isNonLatin, isStrength, searchTerms, strengthPattern,
+} from './searchTerms.js';
 
 /**
  * Typed, parameterised SQL tools.
@@ -55,11 +58,52 @@ const genericCitation = (r: { generic_id: number; generic_name: string }): Citat
 });
 
 const empty = (what: string): ToolResult => ({
-  summary: `No matching ${what}. Try a different spelling, or the generic name instead of the brand name.`,
+  summary: `No matching ${what}. ` + (isNonLatin(what)
+    ? 'The catalog is in English only: translate or transliterate the term and search again.'
+    : 'Try a different spelling, or the generic name instead of the brand name.'),
   data: [],
   citations: [],
   empty: true,
 });
+
+const SPACELESS_STRENGTH = `replace(lower(b.strength), ' ', '')`;
+
+/**
+ * Closest ingredient to a name that matched nothing as written.
+ *
+ * A name that merely has extra words after a real ingredient ("Omeprazole
+ * capsules") is tried before trigram similarity, which would otherwise be free
+ * to prefer a different drug with a longer common tail. Callers must say in the
+ * summary that a substitution happened: silently answering about a neighbouring
+ * drug is worse than answering nothing.
+ */
+async function closestGeneric(name: string): Promise<string | null> {
+  const rows = await query<{ generic_name: string }>(
+    `SELECT generic_name FROM generic
+      WHERE lower($1) LIKE lower(generic_name) || ' %' OR similarity(generic_name, $1) > 0.4
+      ORDER BY (lower($1) LIKE lower(generic_name) || ' %') DESC,
+               similarity(generic_name, $1) DESC
+      LIMIT 1`,
+    [name],
+  );
+  return rows[0]?.generic_name ?? null;
+}
+
+/** The brand a name refers to, with its ingredient: exact, prefix, then fuzzy. */
+async function resolveBrand(name: string) {
+  const rows = await query<{ brand_name: string; generic_name: string; fuzzy: boolean }>(
+    `SELECT b.brand_name, g.generic_name,
+            NOT (b.brand_name ILIKE $1 || '%') AS fuzzy
+       FROM brand b JOIN generic g ON g.generic_id = b.generic_id
+      WHERE b.brand_name ILIKE $1 || '%' OR similarity(b.brand_name, $1) > 0.4
+      ORDER BY (lower(b.brand_name) = lower($1)) DESC,
+               (b.brand_name ILIKE $1 || '%') DESC,
+               similarity(b.brand_name, $1) DESC, b.brand_id
+      LIMIT 1`,
+    [name],
+  );
+  return rows[0] ?? null;
+}
 
 /* ================================================================== *
  * search_brands
@@ -76,7 +120,7 @@ const searchBrands: AgentTool = {
     parameters: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Brand name, generic name, or manufacturer to search for.' },
+        query: { type: 'string', description: 'Brand name, generic name, or manufacturer, in English. May include a strength or form, e.g. "Napa 500mg". Optional when company or generic_name is given.' },
         company: { type: 'string', description: 'Restrict to this manufacturer.' },
         form: { type: 'string', description: 'Dosage form, e.g. Tablet, Syrup, Injection, Capsule.' },
         generic_name: { type: 'string', description: 'Restrict to brands of this active ingredient.' },
@@ -85,39 +129,40 @@ const searchBrands: AgentTool = {
         sort: { type: 'string', enum: ['relevance', 'price_asc', 'price_desc'], description: 'Default relevance.' },
         limit: { type: 'integer', description: 'Max rows, 1-50. Default 15.' },
       },
-      required: ['query'],
+      required: [],
     },
   },
 
   async run(args) {
-    const q = asString(args.query);
+    const genericName = asString(args.generic_name);
+    const company = asString(args.company);
+
+    // Models often send only a filter. "Every brand of Paracetamol" is a valid
+    // question, so the filter becomes the search term.
+    const q = asString(args.query) || genericName || company;
     if (!q) return empty('brands (no search term given)');
 
     const limit = asInt(args.limit, 15, { max: MAX_ROWS });
-    const params: unknown[] = [q];
-    const match = nameMatchSql('b.brand_name', 1);
+    const terms = searchTerms(q);
+    const params: unknown[] = [];
+    const bind = (value: unknown): string => `$${params.push(value)}`;
 
-    // The search term may be a brand, a generic, or a company, so match all
-    // three and let the rank expression decide which interpretation wins.
-    const conditions: string[] = [
-      `(${match.where}
-        OR g.generic_name ILIKE '%' || $1 || '%'
-        OR c.company_name ILIKE '%' || $1 || '%')`,
-    ];
+    const conditions: string[] = [];
 
     const push = (value: unknown, sql: (i: number) => string) => {
       params.push(value);
       conditions.push(sql(params.length));
     };
 
-    const company = asString(args.company);
-    if (company) push(company, (i) => `c.company_name ILIKE '%' || $${i} || '%'`);
+    if (company && company !== q) push(company, (i) => `c.company_name ILIKE '%' || $${i} || '%'`);
 
     const form = asString(args.form);
     if (form) push(form, (i) => `b.form ILIKE '%' || $${i} || '%'`);
 
-    const genericName = asString(args.generic_name);
-    if (genericName) push(genericName, (i) => `g.generic_name ILIKE '%' || $${i} || '%'`);
+    // Word-start, so "Omeprazole" does not also admit Esomeprazole.
+    if (genericName && genericName !== q) {
+      push(genericName, (i) => `' ' || g.generic_name ILIKE '% ' || $${i} || '%'`);
+    }
 
     const maxPrice = asNumber(args.max_price);
     if (maxPrice !== null) push(maxPrice, (i) => `b.price_min <= $${i}`);
@@ -126,35 +171,99 @@ const searchBrands: AgentTool = {
     if (minPrice !== null) push(minPrice, (i) => `b.price_min >= $${i}`);
 
     const sort = asString(args.sort, 'relevance');
-    const orderBy = sort === 'price_asc' ? 'b.price_min ASC NULLS LAST'
-                  : sort === 'price_desc' ? 'b.price_min DESC NULLS LAST'
-                  : `${match.rank}, b.price_min ASC NULLS LAST`;
+    const priceOrder = sort === 'price_asc' ? 'price_min ASC NULLS LAST, '
+                     : sort === 'price_desc' ? 'price_min DESC NULLS LAST, '
+                     : '';
 
-    params.push(limit);
-
-    const rows = await query<{
+    type BrandRow = {
       brand_id: number; brand_name: string; company_name: string; generic_name: string;
       form: string | null; strength: string | null; packsize: string | null;
-      price_min: number | null; is_sponsored: boolean; generic_id: number;
-    }>(
-      `SELECT b.brand_id, b.brand_name, c.company_name, g.generic_name, g.generic_id,
-              b.form, b.strength, b.packsize, b.price_min,
-              (b.is_sponsored = 1) AS is_sponsored
-         FROM brand b
-         JOIN company c ON c.company_id = b.company_id
-         JOIN generic g ON g.generic_id = b.generic_id
-        WHERE ${conditions.join(' AND ')}
-        ORDER BY ${orderBy}
-        LIMIT $${params.length}`,
-      params,
+      price_min: number | null; is_sponsored: boolean; generic_id: number; total: number;
+    };
+
+    /**
+     * Within one rank, show each brand once before repeating any, widest range
+     * of packs first. Ordering by name match and price alone put Napa 77th for
+     * "Paracetamol", behind every product with the ingredient in its own name.
+     * Range is a fact about the catalog, not a popularity figure.
+     */
+    const select = (match: string, rank: string, values: unknown[]) => query<BrandRow>(
+      `WITH hits AS (
+         SELECT b.brand_id, b.brand_name, c.company_name, g.generic_name, g.generic_id,
+                b.form, b.strength, b.packsize, b.price_min,
+                (b.is_sponsored = 1) AS is_sponsored,
+                ${rank} AS rank
+           FROM brand b
+           JOIN company c ON c.company_id = b.company_id
+           JOIN generic g ON g.generic_id = b.generic_id
+          WHERE ${[match, ...conditions].join(' AND ')}
+       ), ranked AS (
+         SELECT *, count(*) OVER ()::int AS total,
+                count(*) OVER (PARTITION BY rank, lower(brand_name)) AS packs,
+                row_number() OVER (PARTITION BY rank, lower(brand_name)
+                                   ORDER BY price_min NULLS LAST, brand_id) AS pack_no
+           FROM hits
+       )
+       SELECT brand_id, brand_name, company_name, generic_name, generic_id,
+              form, strength, packsize, price_min, is_sponsored, total
+         FROM ranked
+        ORDER BY ${priceOrder}rank, pack_no, packs DESC, brand_name, brand_id
+        LIMIT $${values.length}`,
+      values,
     );
+
+    const filterCount = params.length;
+
+    // Every term has to match something on the row, but not all the same column:
+    // "Napa 500mg", "Napa Beximco" and "Napa syrup" each span two.
+    const match = terms.map((term) => {
+      const p = bind(term);
+      const columns = [
+        `b.brand_name ILIKE '%' || ${p} || '%'`,
+        `' ' || g.generic_name ILIKE '% ' || ${p} || '%'`,
+        `' ' || c.company_name ILIKE '% ' || ${p} || '%'`,
+        `b.form ILIKE '%' || ${p} || '%'`,
+      ];
+      if (isStrength(term)) columns.push(`${SPACELESS_STRENGTH} ~ ${bind(strengthPattern(term))}`);
+      return `(${columns.join(' OR ')})`;
+    }).join(' AND ');
+
+    const whole = bind(q);
+    const each = bind(terms);
+    let rows = await select(match, `CASE
+        WHEN lower(b.brand_name) = lower(${whole}) OR lower(g.generic_name) = lower(${whole}) THEN 0
+        WHEN lower(b.brand_name) = ANY(${each}::text[]) OR lower(g.generic_name) = ANY(${each}::text[]) THEN 1
+        WHEN b.brand_name ILIKE ${whole} || '%' THEN 2
+        WHEN b.brand_name ILIKE '%' || ${whole} || '%' OR g.generic_name ILIKE ${whole} || '%' THEN 3
+        ELSE 4
+      END`, [...params, limit]);
+
+    let fuzzy = false;
+    if (!rows.length) {
+      // Nothing as written: assume a misspelt name. Strengths are left out, as
+      // they only dilute the similarity score.
+      const name = terms.filter((t) => !isStrength(t)).join(' ') || q;
+      const values = [...params.slice(0, filterCount), name];
+      const p = `$${values.length}`;
+      rows = await select(
+        `(similarity(b.brand_name, ${p}) > 0.3 OR similarity(g.generic_name, ${p}) > 0.4)`,
+        `-round(greatest(similarity(b.brand_name, ${p}), similarity(g.generic_name, ${p}))::numeric, 2)`,
+        [...values, limit],
+      );
+      fuzzy = rows.length > 0;
+    }
 
     if (!rows.length) return empty(`brands for "${q}"`);
 
+    const total = rows[0]!.total;
     return {
-      summary: `${rows.length} brand(s) matching "${q}"`
-        + (rows.length === limit ? ' (truncated to the row limit)' : ''),
-      data: rows,
+      summary: (fuzzy
+        ? `No exact match for "${q}"; showing the closest spellings -- say so in the answer. `
+        : '')
+        + (total > rows.length
+          ? `Showing ${rows.length} of ${total} packs matching "${q}".`
+          : `${rows.length} brand(s) matching "${q}".`),
+      data: rows.map(({ total: _total, ...row }) => row),
       citations: rows.map(brandCitation),
     };
   },
@@ -273,7 +382,19 @@ const getGenericDetail: AgentTool = {
       [id ?? name],
     );
 
-    const row = rows[0];
+    let row = rows[0];
+    let viaBrand = '';
+    if (!row && name) {
+      // "Side effects of Napa" names a brand; the monograph is the ingredient's.
+      const brand = await resolveBrand(name);
+      if (brand && !brand.fuzzy) {
+        [row] = await query<Record<string, unknown>>(
+          'SELECT * FROM v_generic_full WHERE generic_name = $1 LIMIT 1',
+          [brand.generic_name],
+        );
+        viaBrand = `${brand.brand_name} is a brand of ${brand.generic_name}. `;
+      }
+    }
     if (!row) return empty(`monograph for "${name || id}"`);
 
     // Long free-text fields are truncated before they enter the model context.
@@ -287,7 +408,7 @@ const getGenericDetail: AgentTool = {
     }
 
     return {
-      summary: `Monograph for ${row.generic_name} (${row.brand_count} brand(s) on the market)`,
+      summary: `${viaBrand}Monograph for ${row.generic_name} (${row.brand_count} brand(s) on the market)`,
       data: trimmed,
       citations: [genericCitation(row as { generic_id: number; generic_name: string })],
     };
@@ -323,22 +444,27 @@ const compareBrandPrices: AgentTool = {
     const limit = asInt(args.limit, 20, { max: MAX_ROWS });
     let genericName = asString(args.generic_name);
     let resolvedFrom: string | null = null;
+    let note = '';
 
     // Resolve brand -> generic first; comparing prices across brand names that
     // contain different ingredients would be meaningless.
     const brandName = asString(args.brand_name);
     if (!genericName && brandName) {
-      const hit = await query<{ generic_name: string }>(
-        `SELECT g.generic_name
-           FROM brand b JOIN generic g ON g.generic_id = b.generic_id
-          WHERE lower(b.brand_name) = lower($1) OR b.brand_name ILIKE $1 || '%'
-          ORDER BY CASE WHEN lower(b.brand_name) = lower($1) THEN 0 ELSE 1 END
-          LIMIT 1`,
-        [brandName],
+      const hit = await resolveBrand(brandName);
+      if (!hit) return empty(`brand "${brandName}"`);
+      genericName = hit.generic_name;
+      resolvedFrom = hit.brand_name;
+      if (hit.fuzzy) note = `No brand spelt "${brandName}"; using the closest, ${hit.brand_name} -- say so in the answer.`;
+    } else if (genericName) {
+      const known = await query(
+        `SELECT 1 FROM generic WHERE generic_name ILIKE $1 || '%' LIMIT 1`, [genericName],
       );
-      if (!hit[0]) return empty(`brand "${brandName}"`);
-      genericName = hit[0].generic_name;
-      resolvedFrom = brandName;
+      if (!known.length) {
+        const closest = await closestGeneric(genericName);
+        if (!closest) return empty(`ingredient "${genericName}"`);
+        note = `No ingredient named "${genericName}"; using the closest, ${closest} -- say so in the answer.`;
+        genericName = closest;
+      }
     }
 
     if (!genericName) return empty('price comparison (give generic_name or brand_name)');
@@ -352,7 +478,7 @@ const compareBrandPrices: AgentTool = {
     if (form) { params.push(form); conditions.push(`b.form ILIKE '%' || $${params.length} || '%'`); }
 
     const strength = asString(args.strength);
-    if (strength) { params.push(strength); conditions.push(`b.strength ILIKE '%' || $${params.length} || '%'`); }
+    if (strength) { params.push(strengthPattern(strength)); conditions.push(`${SPACELESS_STRENGTH} ~ $${params.length}`); }
 
     params.push(limit);
 
@@ -380,6 +506,7 @@ const compareBrandPrices: AgentTool = {
 
     return {
       summary: [
+        note,
         resolvedFrom ? `${resolvedFrom} contains ${genericName}.` : '',
         `${rows.length} brand(s) of ${genericName}.`,
         cheapest ? `Cheapest: ${cheapest.brand_name} (${cheapest.company_name}) at ${cheapest.price_min} per ${cheapest.packsize ?? 'pack'}.` : '',
@@ -455,7 +582,7 @@ const searchByIndication: AgentTool = {
     parameters: {
       type: 'object',
       properties: {
-        indication: { type: 'string', description: 'Condition or indication, e.g. "hypertension", "peptic ulcer".' },
+        indication: { type: 'string', description: 'Condition in English medical terms, e.g. "hypertension", "peptic ulcer". Translate Bangla first.' },
         limit: { type: 'integer', description: 'Max rows, 1-50. Default 15.' },
       },
       required: ['indication'],
@@ -467,31 +594,66 @@ const searchByIndication: AgentTool = {
     if (!q) return empty('indications (no condition given)');
     const limit = asInt(args.limit, 15, { max: MAX_ROWS });
 
-    // Match the curated indication table first; fall back to the monograph
-    // free text, which covers conditions that were never normalised into a row.
-    const rows = await query<{ generic_id: number; generic_name: string }>(
-      `SELECT DISTINCT ON (g.generic_id)
-              g.generic_id, g.generic_name,
-              i.indication_name AS matched_indication,
-              left(g.indication, 250) AS indication_text,
-              (SELECT count(*)::int FROM brand b WHERE b.generic_id = g.generic_id) AS brand_count,
-              (SELECT min(b.price_min) FROM brand b WHERE b.generic_id = g.generic_id) AS cheapest_price
-         FROM generic g
-         LEFT JOIN indication_generic ig ON ig.generic_id = g.generic_id
-         LEFT JOIN indication i ON i.indication_id = ig.indication_id
-        WHERE i.indication_name ILIKE '%' || $1 || '%'
-           OR g.indication ILIKE '%' || $1 || '%'
-        ORDER BY g.generic_id
-        LIMIT $2`,
-      [q, limit],
+    const select = (terms: string[], where: string) => query<{
+      generic_id: number; generic_name: string; total: number;
+    }>(
+      // Curated conditions outrank a mention in the free text, and an exact one
+      // outranks a partial: "fever" should lead with drugs indicated for Fever,
+      // not with antibiotics whose text mentions typhoid fever. Ordering by id
+      // used to leave Paracetamol 44th of 74, outside every default limit.
+      //
+      // Conditions are matched once up front; doing it per generic took 3s.
+      `WITH matched AS MATERIALIZED (
+         SELECT ig.generic_id,
+                count(*) FILTER (WHERE lower(i.indication_name) = ANY($1::text[])) AS exact,
+                (array_agg(i.indication_name ORDER BY
+                   (lower(i.indication_name) = ANY($1::text[])) DESC,
+                   length(i.indication_name)))[1] AS matched_indication
+           FROM indication i
+           JOIN indication_generic ig ON ig.indication_id = i.indication_id
+          WHERE i.indication_name ILIKE ANY($2::text[])
+          GROUP BY ig.generic_id
+       ), hits AS (
+         SELECT g.generic_id, g.generic_name, m.matched_indication,
+                coalesce(m.exact, 0) AS exact,
+                left(g.indication, 250) AS indication_text,
+                (SELECT count(*)::int FROM brand b WHERE b.generic_id = g.generic_id) AS brand_count,
+                (SELECT min(b.price_min) FROM brand b WHERE b.generic_id = g.generic_id) AS cheapest_price
+           FROM generic g
+           LEFT JOIN matched m ON m.generic_id = g.generic_id
+          WHERE ${where}
+       )
+       SELECT generic_id, generic_name, matched_indication, indication_text,
+              brand_count, cheapest_price, count(*) OVER ()::int AS total
+         FROM hits
+        ORDER BY exact DESC, (matched_indication IS NOT NULL) DESC, brand_count DESC, generic_name
+        LIMIT $3`,
+      [terms, terms.map((t) => `%${t}%`), limit],
     );
+
+    const phrase = conditionTerms(q);
+    let rows = await select(phrase, `(m.matched_indication IS NOT NULL OR g.indication ILIKE ANY($2::text[]))`);
+
+    const words = searchTerms(q);
+    if (!rows.length && words.length > 1) {
+      // "cough and cold" is two conditions to the catalog, not one phrase.
+      rows = await select(words, `NOT EXISTS (
+        SELECT 1 FROM unnest($2::text[]) AS w(pattern)
+         WHERE NOT coalesce(g.indication ILIKE w.pattern, false)
+           AND NOT EXISTS (
+             SELECT 1 FROM indication_generic ig
+               JOIN indication i ON i.indication_id = ig.indication_id
+              WHERE ig.generic_id = g.generic_id AND i.indication_name ILIKE w.pattern))`);
+    }
 
     if (!rows.length) return empty(`medicines for "${q}"`);
 
     return {
-      summary: `${rows.length} active ingredient(s) associated with "${q}". `
+      summary: (rows[0]!.total > rows.length
+        ? `Showing ${rows.length} of ${rows[0]!.total} active ingredients associated with "${q}". `
+        : `${rows.length} active ingredient(s) associated with "${q}". `)
         + 'This is a reference listing, not a treatment recommendation.',
-      data: rows,
+      data: rows.map(({ total: _total, ...row }) => row),
       citations: rows.map(genericCitation),
     };
   },

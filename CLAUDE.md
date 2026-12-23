@@ -35,6 +35,9 @@ DIRECTORY (root)                  ASSISTANT            LAB (/dev)
   /              home, agent hero   /ask  chat view     /dev  index, totals
   /browse        A-Z, class, brand  panel on /medicine  /dev/ask, /dev/compare
   /medicine/[id] monograph                              /dev/search, /dev/eval
+  /brand/[id]    brand + alternatives
+  /diseases      disease search, brands, articles
+  /login /register /admin   doctor accounts
   /dashboard     local history                          /dev/runs
   /settings      assistant options
 ```
@@ -54,6 +57,18 @@ stops meaning "generated". Cyan `#22D3EE` is 1.81 on white: decorative only,
 never text. Use `agent-ink` for agent-coloured words.
 
 Safety colours (`safe`/`caution`/`critical`) are a separate axis from both.
+
+### Branding never touches results
+
+`SponsorSlot` is a labelled box fed by the `sponsor_slot` table. It does not
+reorder any list, and no agent tool reads it. Keep it that way: a paid position
+inside results or answers would make both untrustworthy, and the evals with them.
+
+### Doctor accounts
+
+`AUTH_REQUIRED=true` closes the whole API to approved doctors (`requireDoctor` in
+`routes/auth.ts`); the web `AuthGate` only explains it. Create an administrator
+before turning it on: register, then `npm run make-admin -w @lab/api -- <email>`.
 
 ### Conversation history is real
 
@@ -146,12 +161,22 @@ results forever. Use `npm run ingest -w @lab/api -- --force`, then confirm with
 
 **One busy model must not kill a run.** Free-tier Gemini returns 503 "high
 demand" often enough to be a normal operating condition. `callModel()` falls
-back across the configured tiers on 429/5xx, because a 503 is a property of the
-model, not the request. Do not remove that — without it a 503 on the *router*,
+back across the configured tiers on 429/5xx **and on timeouts** (`ProviderError`
+status 0), because a busy or stalled model is a property of the model, not the
+request. Do not remove that — without it a 503 on the *router*,
 the first and smallest call of the run, failed the question before a single tool
 executed, and the user was told to rephrase a perfectly good question. Keep the
-retry budget in `requestJson` tight (2 attempts, 45s) for the same reason:
-three retries at 60s spent 190 seconds arriving at the same 503.
+retry budget in `requestJson` tight (2 attempts, 30s, a timeout is not retried)
+for the same reason: three retries at 60s spent 190 seconds arriving at the same
+503. After a failover the loop stays on the model that answered, and steps record
+`res.provider`/`res.model` -- never the tier that was asked for, or the comparison
+credits one model with another's work.
+
+**A search tool that returns nothing reads as "not in the database".** Tool
+arguments are split into terms (`tools/searchTerms.ts`), not compared whole, and
+results are ranked so the obvious answer is inside the default limit. A fuzzy
+substitution must be stated in the tool summary, so an answer about a
+neighbouring drug name is never silent.
 
 **pgvector is optional.** If the extension is absent the schema degrades to
 `float8[]` with a SQL cosine function and no HNSW index. Any change to

@@ -19,7 +19,7 @@ async function ollamaEmbed(texts: string[], model: string): Promise<number[][]> 
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ model, input: texts }),
-  })) as { embeddings?: number[][] };
+  }, { retries: 2, timeoutMs: 45_000, retryTimeouts: true })) as { embeddings?: number[][] };
   return json.embeddings ?? [];
 }
 

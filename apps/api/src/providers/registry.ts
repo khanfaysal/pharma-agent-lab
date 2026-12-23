@@ -63,9 +63,14 @@ export interface CallResult extends ChatResponse {
  * model, not of the request: the same prompt sent to a different model usually
  * succeeds immediately. A 400 is our bug and will fail identically everywhere,
  * so it is not worth the second call.
+ *
+ * Status 0 is a timeout or a dropped connection. It belongs here: a stalled
+ * model is the most common way free-tier Gemini fails, and leaving it out meant
+ * a follow-up question waited out every retry and then failed with two healthy
+ * models never tried.
  */
 function isOverloaded(err: unknown): boolean {
-  return err instanceof ProviderError && (err.status === 503 || err.status === 429 || err.status >= 500);
+  return err instanceof ProviderError && (err.status === 0 || err.status === 429 || err.status >= 500);
 }
 
 /** Every configured model except the one that just failed, cheapest first. */

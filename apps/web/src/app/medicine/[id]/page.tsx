@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, money, type AgentRunResult, type BrandRow, type GenericDetail } from '@/lib/api';
 import { AnswerBody } from '@/components/AnswerBody';
+import { SponsorSlot } from '@/components/SponsorSlot';
 import {
   AgentDisclaimer, AgentOrb, FailureNotice, ReasoningTrace, Sources, narrate,
 } from '@/components/Agent';
@@ -144,7 +145,7 @@ export default function MedicinePage() {
                     {brands.slice(0, 30).map((b, i) => (
                       <tr key={b.brand_id} className={`border-b border-slate-100 last:border-0 ${i === 0 ? 'bg-safe-bg/40' : ''}`}>
                         <td className="td font-medium text-navy-700">
-                          {b.brand_name}
+                          <Link href={`/brand/${b.brand_id}`} className="link">{b.brand_name}</Link>
                           {i === 0 && <span className="chip-safe ml-2">cheapest</span>}
                         </td>
                         <td className="td text-slate-500">{b.company_name}</td>
@@ -165,6 +166,7 @@ export default function MedicinePage() {
         <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
           <AskAboutThis generic={g} onOpenChat={(q) =>
             router.push(`/ask?q=${encodeURIComponent(q)}`)} />
+          <SponsorSlot placement="medicine" genericId={g.generic_id} />
         </aside>
       </div>
     </div>

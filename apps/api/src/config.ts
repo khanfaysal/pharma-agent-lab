@@ -68,6 +68,12 @@ export const config = {
     strong: parseModelRef(str('TIER_STRONG'), { provider: 'gemini', model: 'gemini-3.8-flash' }),
   },
 
+  auth: {
+    // Off by default: turning it on before an administrator exists would lock
+    // everyone out. See scripts/make-admin.ts.
+    required: str('AUTH_REQUIRED', 'false') === 'true',
+  },
+
   server: {
     port: num('API_PORT', 4000),
     webOrigin: str('WEB_ORIGIN', 'http://localhost:3000'),

@@ -61,8 +61,8 @@ export async function runMultiModel(
   await recorder.record({
     kind: 'plan',
     agentRole: 'planner',
-    provider: planner.provider,
-    model: planner.model,
+    provider: planRes.provider,
+    model: planRes.model,
     input: { question: req.question, toolsOffered: tools.length },
     output: { plan },
     usage: planRes.usage,
@@ -79,23 +79,26 @@ export async function runMultiModel(
 
   let status: 'ok' | 'max_steps' = 'ok';
   let usedSteps = 0;
+  // Stay on whichever model answered after a failover (see single.ts).
+  let active = { provider: executor.provider, model: executor.model };
 
   for (let step = 0; step < maxSteps; step++) {
     usedSteps = step + 1;
 
-    const res = await callModel(executor, {
+    const res = await callModel(active, {
       messages: ctx.forModel(),
       tools,
       toolChoice: step === 0 && routing.route !== 'none' ? 'required' : 'auto',
       temperature: 0,
       maxTokens: 1024,
     });
+    active = { provider: res.provider, model: res.model };
 
     await recorder.record({
       kind: 'llm',
       agentRole: 'executor',
-      provider: executor.provider,
-      model: executor.model,
+      provider: res.provider,
+      model: res.model,
       input: { step, contextTokens: ctx.estimatedTokens() },
       output: { text: res.text.slice(0, 500), toolCalls: res.toolCalls.map((c) => c.name) },
       usage: res.usage,
@@ -149,8 +152,8 @@ export async function runMultiModel(
   await recorder.record({
     kind: 'synthesize',
     agentRole: 'synthesizer',
-    provider: synthesizer.provider,
-    model: synthesizer.model,
+    provider: synthRes.provider,
+    model: synthRes.model,
     input: { resultCount: ctx.gathered.length, evidenceChars: evidence.length },
     output: { text: synthRes.text.slice(0, 2000) },
     usage: synthRes.usage,

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { api, money, type BrandRow, type GenericRow } from '@/lib/api';
 
@@ -14,7 +15,10 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const PAGE = 40;
 
 function BrowseView() {
-  const [view, setViewState] = useState<'generics' | 'brands'>('generics');
+  const params = useSearchParams();
+  const [view, setViewState] = useState<'generics' | 'brands'>(
+    params.get('view') === 'brands' ? 'brands' : 'generics',
+  );
   const [letter, setLetterState] = useState('A');
   const [cls, setClsState] = useState('');
   const [q, setQ] = useState('');
@@ -46,6 +50,7 @@ function BrowseView() {
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [fuzzy, setFuzzy] = useState(false);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -63,10 +68,11 @@ function BrowseView() {
       if (view === 'brands') {
         // The brand list is search-driven; there is no useful A-Z over 28k rows.
         const searchTerm = term || letter;
-        const r = await api.get<{ results: BrandRow[] }>(
+        const r = await api.get<{ results: BrandRow[]; fuzzy: boolean }>(
           `/brands?q=${encodeURIComponent(searchTerm)}&limit=60`,
         );
         setBrands(r.results);
+        setFuzzy(r.fuzzy);
         setTotal(r.results.length);
       } else {
         const params = new URLSearchParams({ limit: String(PAGE), offset: String(offset) });
@@ -223,6 +229,11 @@ function BrowseView() {
         </>
       ) : (
         <div className="card overflow-x-auto">
+          {fuzzy && (
+            <p className="border-b border-slate-200 px-4 py-2 text-sm text-caution-fg">
+              No exact match. Showing the closest spellings.
+            </p>
+          )}
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200">
@@ -236,7 +247,7 @@ function BrowseView() {
             <tbody>
               {brands.map((b) => (
                 <tr key={b.brand_id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                  <td className="td font-medium text-navy-700">{b.brand_name}</td>
+                  <td className="td font-medium"><Link href={`/brand/${b.brand_id}`} className="link">{b.brand_name}</Link></td>
                   <td className="td text-slate-500">{b.company_name}</td>
                   <td className="td">
                     {b.generic_id ? (

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Space_Grotesk, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import { AuthGate } from '@/components/AuthGate';
 import { HealthBanner } from '@/components/HealthBanner';
 import { Nav } from '@/components/Nav';
 
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Nav />
           <HealthBanner />
 
-          <main className="flex-1">{children}</main>
+          <main className="flex-1"><AuthGate>{children}</AuthGate></main>
 
           <footer className="mt-16 border-t border-slate-200 bg-white">
             <div className="mx-auto max-w-6xl px-6 py-8 text-xs leading-relaxed text-slate-500">

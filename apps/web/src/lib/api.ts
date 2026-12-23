@@ -1,5 +1,7 @@
 /** Thin typed client for the Express API. */
 
+import { getToken } from './session';
+
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 export class ApiError extends Error {
@@ -12,7 +14,11 @@ export class ApiError extends Error {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}/api${path}`, {
     ...init,
-    headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
+    headers: {
+      'content-type': 'application/json',
+      ...(getToken() ? { authorization: `Bearer ${getToken()}` } : {}),
+      ...(init?.headers ?? {}),
+    },
     cache: 'no-store',
   });
 
@@ -196,6 +202,23 @@ export interface BrandRow {
   packsize: string | null;
   price_min: number | null;
   is_sponsored?: boolean;
+}
+
+export interface DiseaseRow { id: number; name: string; generic_count: number; brand_count: number }
+
+export interface Article {
+  id: number;
+  kind: 'article' | 'deep_study';
+  title: string;
+  body: string;
+  source: string;
+  author: string;
+  created_at: string;
+}
+
+export interface SponsorSlotData {
+  slot: { company_id: number | null; name: string; headline: string; logo_path: string; link_url: string } | null;
+  brands: Array<{ brand_id: number; brand_name: string; generic_id: number; generic_name: string; price_min: number | null }>;
 }
 
 /** One monograph, as `v_generic_full` returns it. */

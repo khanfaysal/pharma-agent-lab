@@ -227,20 +227,12 @@ router.get('/brands', wrap(async (req, res) => {
   const limit = Math.min(Number(req.query.limit) || 25, 100);
   if (!q) { res.json({ results: [] }); return; }
 
-  const rows = await query(
-    `SELECT brand_id, brand_name, company_name, generic_name, form, strength,
-            packsize, price_min, is_sponsored
-       FROM v_brand_full
-      WHERE brand_name ILIKE '%' || $1 || '%'
-         OR generic_name ILIKE '%' || $1 || '%'
-         OR company_name ILIKE '%' || $1 || '%'
-      ORDER BY CASE WHEN lower(brand_name) = lower($1) THEN 0
-                    WHEN brand_name ILIKE $1 || '%' THEN 1 ELSE 2 END,
-               price_min ASC NULLS LAST
-      LIMIT $2`,
-    [q, limit],
-  );
-  res.json({ query: q, results: rows });
+  // The same search the assistant uses, so a name that works in one place
+  // ("Napa 500mg", a misspelling) works in the other.
+  const { result, error } = await executeTool('search_brands', { query: q, limit });
+  if (error) { res.status(500).json({ error }); return; }
+  const fuzzy = result.summary.startsWith('No exact match');
+  res.json({ query: q, results: result.data, fuzzy });
 }));
 
 /* ------------------------------------------------------------------ *

@@ -56,6 +56,8 @@ export interface ChatRequest {
   toolChoice?: 'auto' | 'none' | 'required';
   /** Ask for a raw JSON object back. Used by the router and the LLM judge. */
   json?: boolean;
+  /** Give up on this model after this long. Default is requestJson's. */
+  timeoutMs?: number;
 }
 
 export interface Usage {
@@ -94,7 +96,7 @@ export class ProviderError extends Error {
 }
 
 /**
- * Shared fetch wrapper: timeout, retry on 429/5xx, uniform error type.
+ * Shared fetch wrapper: timeout, one retry on 429/5xx, uniform error type.
  *
  * The budget here is deliberately tight. Retrying an overloaded model three
  * times at a 60s timeout took 190 seconds to arrive at the same 503, which the
@@ -102,18 +104,27 @@ export class ProviderError extends Error {
  * Two attempts is enough to ride out a blip; past that the caller's cross-model
  * fallback (registry.callModel) has a far better chance than another round
  * against the same busy model.
+ *
+ * A timeout is not retried by default for the same reason: a model that was
+ * silent for the whole window is stalled, and waiting it out again only doubles
+ * the delay before the fallback runs. Embedding calls have no other model to
+ * fall back to, so they opt in with `retryTimeouts`.
+ *
+ * Timeouts and network failures surface as ProviderError with status 0.
  */
 export async function requestJson(
   providerName: string,
   url: string,
   init: RequestInit,
-  { retries = 2, timeoutMs = 45_000 } = {},
+  { retries = 1, timeoutMs = 30_000, retryTimeouts = false }:
+    { retries?: number; timeoutMs?: number; retryTimeouts?: boolean } = {},
 ): Promise<unknown> {
-  let lastError: Error | null = null;
-
-  for (let attempt = 0; attempt <= retries; attempt++) {
+  for (let attempt = 0; ; attempt++) {
+    const lastAttempt = attempt >= retries;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let delay: number;
+
     try {
       const res = await fetch(url, { ...init, signal: controller.signal });
       const body = await res.text();
@@ -122,24 +133,30 @@ export async function requestJson(
 
       // 429 and 5xx are worth retrying; 4xx otherwise is a bug in our request.
       const retryable = res.status === 429 || res.status >= 500;
-      lastError = new ProviderError(providerName, res.status, body.slice(0, 500));
-      if (!retryable || attempt === retries) throw lastError;
+      if (!retryable || lastAttempt) {
+        throw new ProviderError(providerName, res.status, body.slice(0, 500));
+      }
 
       // Exponential backoff with jitter, honouring Retry-After when present.
       const retryAfter = Number(res.headers.get('retry-after'));
-      const delay = Number.isFinite(retryAfter) && retryAfter > 0
+      delay = Number.isFinite(retryAfter) && retryAfter > 0
         ? retryAfter * 1000
         : Math.min(2 ** attempt * 750, 8000) + Math.random() * 400;
-      await new Promise((r) => setTimeout(r, delay));
     } catch (err) {
-      if (err instanceof ProviderError) { lastError = err; if (attempt === retries) throw err; continue; }
-      lastError = err as Error;
-      if (attempt === retries) throw new ProviderError(providerName, 0, lastError.message);
-      await new Promise((r) => setTimeout(r, 2 ** attempt * 500));
+      if (err instanceof ProviderError) throw err;
+
+      const timedOut = controller.signal.aborted;
+      if (lastAttempt || (timedOut && !retryTimeouts)) {
+        throw new ProviderError(
+          providerName, 0,
+          timedOut ? `no response within ${timeoutMs / 1000}s` : (err as Error).message,
+        );
+      }
+      delay = 2 ** attempt * 500;
     } finally {
       clearTimeout(timer);
     }
-  }
 
-  throw lastError ?? new ProviderError(providerName, 0, 'unreachable');
+    await new Promise((r) => setTimeout(r, delay));
+  }
 }

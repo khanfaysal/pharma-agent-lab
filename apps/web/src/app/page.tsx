@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, money, type GenericRow, type Health } from '@/lib/api';
 import { AgentOrb } from '@/components/Agent';
+import { DiseaseSearch } from '@/components/DiseaseSearch';
+import { SponsorSlot } from '@/components/SponsorSlot';
 
 /**
  * Home.
@@ -97,6 +99,17 @@ export default function HomePage() {
 
       {/* -------------------------------------------- directory bones */}
       <section className="mx-auto max-w-6xl px-6 py-12">
+        <div className="mb-12 grid gap-6 lg:grid-cols-[1fr_20rem]">
+          <div>
+            <h2 className="h-section">Find medicines by disease</h2>
+            <p className="mb-4 mt-1 text-sm text-slate-500">
+              Type a condition to see every brand listed for it.
+            </p>
+            <DiseaseSearch />
+          </div>
+          <div><SponsorSlot placement="home" /></div>
+        </div>
+
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="h-section">Or browse the directory</h2>
           <Link href="/browse" className="link text-sm">See all medicines →</Link>
@@ -106,7 +119,7 @@ export default function HomePage() {
           {[
             { href: '/browse', title: 'By generic', body: 'Every active ingredient, A to Z, with brand counts and price ranges.', stat: health?.counts.generics },
             { href: '/browse?view=brands', title: 'By brand', body: 'Trade names with manufacturer, form, strength and pack price.', stat: health?.counts.brands },
-            { href: '/browse?view=classes', title: 'By therapeutic class', body: 'NSAIDs, antibiotics, antihypertensives and the rest of the tree.', stat: health?.counts.companies },
+            { href: '/browse?view=classes', title: 'By therapeutic class', body: 'NSAIDs, antibiotics, antihypertensives and the rest of the tree.', stat: undefined },
           ].map((c) => (
             <Link key={c.href} href={c.href} className="card card-hover card-spine-navy p-5">
               <div className="h-sub text-lg">{c.title}</div>
@@ -123,7 +136,7 @@ export default function HomePage() {
 
         {popular.length > 0 && (
           <div className="mt-10">
-            <h3 className="h-sub">Commonly looked up</h3>
+            <h3 className="h-sub">Pain relievers (NSAIDs)</h3>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {popular.map((g) => (
                 <li key={g.generic_id}>

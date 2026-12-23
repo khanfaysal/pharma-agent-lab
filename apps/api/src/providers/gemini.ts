@@ -144,6 +144,7 @@ export class GeminiProvider implements Provider {
         },
         body: JSON.stringify(body),
       },
+      { timeoutMs: req.timeoutMs },
     )) as GeminiResponse;
 
     const parts = json.candidates?.[0]?.content?.parts ?? [];
@@ -197,6 +198,7 @@ export class GeminiProvider implements Provider {
             })),
           }),
         },
+        { retries: 2, timeoutMs: 45_000, retryTimeouts: true },
       )) as { embeddings?: Array<{ values: number[] }> };
 
       for (const e of json.embeddings ?? []) out.push(e.values);

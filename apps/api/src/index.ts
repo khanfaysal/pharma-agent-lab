@@ -3,6 +3,8 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { config } from './config.js';
 import { pool, vectorBackend } from './db.js';
 import { describeTiers } from './providers/registry.js';
+import { authRouter, requireDoctor } from './routes/auth.js';
+import { directoryRouter } from './routes/directory.js';
 import { router } from './routes/index.js';
 
 const app = express();
@@ -33,7 +35,7 @@ app.use((req, _res, next) => {
   next();
 });
 
-app.use('/api', router);
+app.use('/api', requireDoctor, authRouter, directoryRouter, router);
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'not found' });

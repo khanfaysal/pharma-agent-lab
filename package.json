@@ -17,10 +17,13 @@
     "dev:web": "npm run dev -w @lab/web",
     "dev": "concurrently -n api,web -c cyan,magenta \"npm:dev:api\" \"npm:dev:web\"",
     "build": "npm run build -w @lab/api && npm run build -w @lab/web",
-    "typecheck": "npm run typecheck -w @lab/api && npm run typecheck -w @lab/web"
+    "typecheck": "npm run typecheck -w @lab/api && npm run typecheck -w @lab/web",
+    "test": "node --test",
+    "lint": "eslint ."
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^9.1.2",
+    "eslint": "^9.39.1"
   },
   "engines": {
     "node": ">=20.11"

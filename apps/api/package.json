@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "ingest": "tsx src/scripts/ingest.ts",
     "eval": "tsx src/scripts/run-eval.ts",
-    "seed:eval": "tsx src/scripts/seed-eval-cases.ts"
+    "seed:eval": "tsx src/scripts/seed-eval-cases.ts",
+    "make-admin": "tsx src/scripts/make-admin.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",

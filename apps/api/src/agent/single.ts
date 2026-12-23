@@ -46,8 +46,12 @@ export async function runSingleModel(
   const ctx = new AgentContext(SYSTEM_ANSWERER, req.question, history);
   const tools = schemasFor(routing.toolGroup);
 
+  // Once a model has failed over, stay on the one that answered: going back to
+  // a stalled model would cost a full timeout again on every remaining step.
+  let active = { provider: model.provider, model: model.model };
+
   for (let step = 0; step < maxSteps; step++) {
-    const res = await callModel(model, {
+    const res = await callModel(active, {
       messages: ctx.forModel(),
       tools,
       // Force a tool call on the first step only. Without this, a model asked
@@ -57,12 +61,13 @@ export async function runSingleModel(
       temperature: 0.1,
       maxTokens: 2048,
     });
+    active = { provider: res.provider, model: res.model };
 
     await recorder.record({
       kind: 'llm',
       agentRole: 'solo',
-      provider: model.provider,
-      model: model.model,
+      provider: res.provider,
+      model: res.model,
       input: { step, toolsOffered: tools.length, contextTokens: ctx.estimatedTokens() },
       output: { text: res.text.slice(0, 2000), toolCalls: res.toolCalls.map((c) => c.name) },
       usage: res.usage,
@@ -101,7 +106,7 @@ export async function runSingleModel(
 
   // Budget exhausted: ask once more with tools withheld, so the user gets the
   // best answer available from what was already gathered rather than nothing.
-  const final = await callModel(model, {
+  const final = await callModel(active, {
     messages: [
       ...ctx.forModel(),
       {
@@ -117,8 +122,8 @@ export async function runSingleModel(
   await recorder.record({
     kind: 'synthesize',
     agentRole: 'solo',
-    provider: model.provider,
-    model: model.model,
+    provider: final.provider,
+    model: final.model,
     input: { reason: 'max_steps' },
     output: { text: final.text.slice(0, 2000) },
     usage: final.usage,

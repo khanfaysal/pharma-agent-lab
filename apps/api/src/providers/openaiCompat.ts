@@ -81,7 +81,7 @@ export class OpenAiCompatProvider implements Provider {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
-    })) as OpenAiResponse;
+    }, { timeoutMs: req.timeoutMs })) as OpenAiResponse;
 
     const choice = json.choices?.[0];
 
@@ -119,7 +119,7 @@ export class OpenAiCompatProvider implements Provider {
         method: 'POST',
         headers,
         body: JSON.stringify({ model, input: texts.slice(i, i + 96) }),
-      })) as { data?: Array<{ embedding: number[]; index: number }> };
+      }, { retries: 2, timeoutMs: 45_000, retryTimeouts: true })) as { data?: Array<{ embedding: number[]; index: number }> };
 
       // The spec does not guarantee ordering, so sort by index before pushing.
       const sorted = (json.data ?? []).slice().sort((a, b) => a.index - b.index);

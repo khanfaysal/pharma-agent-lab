@@ -39,8 +39,8 @@ export async function runBaseline(
   await recorder.record({
     kind: 'llm',
     agentRole: 'baseline',
-    provider: model.provider,
-    model: model.model,
+    provider: res.provider,
+    model: res.model,
     input: { question: req.question, tools: 0 },
     output: { text: res.text.slice(0, 2000) },
     usage: res.usage,

@@ -107,6 +107,9 @@ A: ${last.answer.slice(0, 400)}`,
       json: true,
       temperature: 0,
       maxTokens: 200,
+      // Routing normally takes 1-5s and has a keyword fallback behind it, so it
+      // should not spend the answer's share of the user's patience.
+      timeoutMs: 12_000,
     });
 
     const parsed = parseRouterJson(res.text);
@@ -119,8 +122,8 @@ A: ${last.answer.slice(0, 400)}`,
     await recorder.record({
       kind: 'route',
       agentRole: 'router',
-      provider: target.provider,
-      model: target.model,
+      provider: res.provider,
+      model: res.model,
       input: { question },
       output: decision,
       usage: res.usage,

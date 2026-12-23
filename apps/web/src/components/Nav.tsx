@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { signOut, useSession } from '@/lib/session';
 
 /**
  * Two navs, one header.
@@ -16,6 +17,7 @@ import { usePathname } from 'next/navigation';
 const USER_NAV = [
   { href: '/', label: 'Home' },
   { href: '/ask', label: 'Assistant' },
+  { href: '/diseases', label: 'Diseases' },
   { href: '/browse', label: 'Medicines' },
   { href: '/dashboard', label: 'History' },
 ];
@@ -33,7 +35,10 @@ const DEV_NAV = [
 export function Nav() {
   const pathname = usePathname() ?? '/';
   const inDev = pathname === '/dev' || pathname.startsWith('/dev/');
-  const items = inDev ? DEV_NAV : USER_NAV;
+  const { user } = useSession();
+  const items = inDev ? DEV_NAV
+    : user?.role === 'admin' ? [...USER_NAV, { href: '/admin', label: 'Admin' }]
+    : USER_NAV;
 
   const isActive = (href: string) =>
     href === '/' || href === '/dev' ? pathname === href : pathname.startsWith(href);
@@ -72,9 +77,24 @@ export function Nav() {
           ))}
         </nav>
 
+        {!inDev && (
+          <div className="ml-auto flex items-center gap-2 text-sm">
+            {user ? (
+              <>
+                <span className="max-w-[12rem] truncate text-slate-600">{user.full_name}</span>
+                <button type="button" onClick={() => void signOut()} className="btn-ghost px-3 py-1.5 text-xs">
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <Link href="/login" className="btn-primary px-3 py-1.5 text-xs">Doctor sign in</Link>
+            )}
+          </div>
+        )}
+
         <Link
           href={inDev ? '/' : '/dev'}
-          className="ml-auto rounded-md border border-slate-200 px-2.5 py-1 text-xs text-ink-500 hover:bg-ink-100 hover:text-ink-800"
+          className={`${inDev ? 'ml-auto ' : ''}rounded-md border border-slate-200 px-2.5 py-1 text-xs text-ink-500 hover:bg-ink-100 hover:text-ink-800`}
         >
           {inDev ? 'Exit dev tools' : 'Developer tools'}
         </Link>

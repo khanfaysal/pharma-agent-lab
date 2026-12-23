@@ -93,6 +93,9 @@ today, but it is where to look if a tool-free turn ever starts returning 400.
   never be silently run against stubs.
 - `callModel(target, req)` wraps every call and attaches `latencyMs` and
   `costUsd`. There is no other path to a model.
+- On 429, 5xx, a timeout or a dropped connection it tries the other configured
+  tiers. A timeout (30s, 12s for the router) is not retried on the same model.
+  The agent loops then stay on the model that answered, and record that model.
 
 ### `pricing.ts`
 
@@ -119,6 +122,13 @@ router picks the group:
 
 **RAG group** (`ragTools.ts`)
 `semantic_search`, `hybrid_search`, `keyword_search`
+
+Search arguments are split into terms by `searchTerms.ts`: every term must match
+somewhere on the row (name, ingredient, company, form or strength), with trigram
+similarity only when nothing matches as written. The summary says when that
+happened. Brand results show each brand once before repeating it, widest pack
+range first; condition results put curated indications ahead of free-text
+mentions. Neither order is a popularity figure -- the data has none.
 
 Why typed tools rather than letting the model write SQL: a parameterised tool
 cannot be injected, cannot table-scan the whole catalog, and returns a shape the
