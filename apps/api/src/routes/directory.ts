@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { query, queryOne } from '../db.js';
+import { requireAccount } from './auth.js';
 import { conditionTerms } from '../tools/searchTerms.js';
 
 /**
@@ -7,6 +8,9 @@ import { conditionTerms } from '../tools/searchTerms.js';
  * catalog -- no agent, and nothing here is read by one.
  */
 export const directoryRouter = Router();
+
+// Disease pages always need an account, even when the rest is open.
+directoryRouter.use('/diseases', requireAccount);
 
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) =>
   (req: Request, res: Response, next: NextFunction) => { fn(req, res).catch(next); };

@@ -21,7 +21,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (PUBLIC.includes(pathname)) return <>{children}</>;
   // Pages fetch on mount, so hold them until it is known whether they may.
   if (!ready) return <div className="min-h-[50vh]" />;
-  if (!required || user) return <>{children}</>;
+  // Disease pages need an account even when the rest of the site is open.
+  const locked = required || pathname.startsWith('/diseases');
+  if (!locked || user) return <>{children}</>;
 
   return (
     <div className="mx-auto max-w-md px-6 py-20 text-center">

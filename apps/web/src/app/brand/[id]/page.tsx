@@ -26,7 +26,7 @@ const pack = (b: BrandRow) => [b.form, b.strength, b.packsize].filter(Boolean).j
 function BrandTable({ rows }: { rows: BrandRow[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="table-stack w-full text-sm">
         <thead>
           <tr className="border-b border-slate-200">
             <th className="th">Brand</th>
@@ -68,7 +68,7 @@ export default function BrandPage() {
     );
   }
   if (!data) {
-    return <div className="mx-auto max-w-6xl px-6 py-8"><div className="h-40 animate-pulse rounded-xl bg-slate-100" /></div>;
+    return <div className="page mx-auto max-w-6xl px-6 pb-8 pt-12"><div className="h-40 animate-pulse rounded-xl bg-slate-100" /></div>;
   }
 
   const { brand, packs, related, related_total: total } = data;
@@ -76,7 +76,7 @@ export default function BrandPage() {
   const other = related.filter((r) => !r.same_pack);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
+    <div className="page mx-auto max-w-6xl px-6 pb-8 pt-12">
       <nav className="mb-4 text-xs text-slate-500">
         <Link href="/browse" className="hover:text-navy-600">Medicines</Link>
         <span className="mx-1.5">/</span>
@@ -85,8 +85,8 @@ export default function BrandPage() {
         <span className="text-slate-600">{brand.brand_name}</span>
       </nav>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <div className="min-w-0 space-y-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_20rem]">
+        <div className="contents lg:block lg:min-w-0 lg:space-y-6">
           <header className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h1 className="h-page">{brand.brand_name}</h1>
@@ -111,7 +111,7 @@ export default function BrandPage() {
             </div>
           )}
 
-          <section className="card overflow-hidden">
+          <section className="card order-2 overflow-hidden">
             <div className="card-head">
               <h2 className="card-title">Alternative brands</h2>
               <span className="chip">{total}</span>
@@ -145,18 +145,18 @@ export default function BrandPage() {
             ['Adult dose', brand.adult_dose, ''],
             ['Contraindications', brand.contra_indication, 'card-spine-critical'],
           ].filter(([, body]) => body).map(([title, body, spine]) => (
-            <section key={title} className={`card overflow-hidden ${spine}`}>
+            <section key={title} className={`card order-2 overflow-hidden ${spine}`}>
               <div className="card-head"><h2 className="card-title">{title}</h2></div>
               <p className="whitespace-pre-wrap px-5 py-4 text-sm leading-relaxed text-slate-600">{body}</p>
             </section>
           ))}
-          <Link href={`/medicine/${brand.generic_id}`} className="link inline-block text-sm">
+          <Link href={`/medicine/${brand.generic_id}`} className="link order-2 inline-block text-sm">
             Full information on {brand.generic_name}
           </Link>
         </div>
 
-        {/* Beside the brand name, where it is seen; on a phone, after the facts. */}
-        <div><SponsorSlot placement="medicine" genericId={brand.generic_id} /></div>
+        {/* Beside the brand name; on a phone, straight after it, not below 200 alternatives. */}
+        <div className="order-1 lg:order-none"><SponsorSlot placement="medicine" genericId={brand.generic_id} /></div>
       </div>
     </div>
   );

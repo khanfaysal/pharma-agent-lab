@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, type Health } from '@/lib/api';
-import { useSession } from '@/lib/session';
+import { refreshSession, useSession } from '@/lib/session';
 
 /**
  * Standing status strip.
@@ -26,9 +26,30 @@ export function HealthBanner() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.get<Health>('/health')
-      .then(setHealth)
-      .catch((err: Error) => setError(err.message));
+    // Keep trying after a failure. A restart or deploy takes the API away for a
+    // few seconds, and the notice used to stay up until the page was reloaded.
+    let stopped = false;
+    let failed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+      api.get<Health>('/health')
+        .then((h) => {
+          if (stopped) return;
+          setHealth(h);
+          setError(null);
+          // Who is signed in could not be checked while it was away.
+          if (failed) void refreshSession();
+          failed = false;
+        })
+        .catch((err: Error) => {
+          if (stopped) return;
+          failed = true;
+          setError(err.message);
+          timer = setTimeout(check, 5000);
+        });
+    };
+    check();
+    return () => { stopped = true; clearTimeout(timer); };
   }, []);
 
   if (error) {
@@ -38,7 +59,7 @@ export function HealthBanner() {
           {full ? (
             <>Cannot reach the API ({error}). Start it with <code className="font-mono">npm run dev:api</code>.</>
           ) : (
-            <>The assistant is offline right now. Please try again shortly.</>
+            <>The assistant is offline right now. Reconnecting…</>
           )}
         </span>
       </div>

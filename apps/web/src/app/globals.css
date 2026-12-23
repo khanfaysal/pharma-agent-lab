@@ -1,12 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-body-face), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-latin), var(--font-bangla), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-latin), var(--font-bangla), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-canvas: #F7F9FC;
-  --color-navy-50: #eef4fb;
+  --color-canvas: #FFFFFF;
+  /* Decorative only: 2.1 on white, never text. */
+  --color-apricot: #F4A259;
+  --color-navy-50: #edf4fa;
   --color-navy-100: #d8e6f5;
   --color-navy-200: #b3cbe9;
   --color-navy-300: #7fa8d7;
@@ -22,8 +24,8 @@
   --color-slate-100: #f1f5f9;
   --color-slate-200: #e2e8f0;
   --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
+  --color-slate-400: #64748b;
+  --color-slate-500: #526077;
   --color-slate-600: #475569;
   --color-slate-700: #334155;
   --color-slate-800: #1e293b;
@@ -113,7 +115,8 @@
     scrollbar-gutter: stable;
     overflow-y: scroll;
   }
-  body { @apply bg-canvas text-slate-700 antialiased; }
+  body { @apply overflow-x-clip bg-canvas text-slate-700 antialiased; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-navy-500; }
 
   h1, h2, h3 { @apply font-display tracking-tight text-navy-700; }
 
@@ -127,59 +130,85 @@
    * Directory language -- calm, clinical, the default for everything
    * ---------------------------------------------------------------- */
 
-  /**
-   * The card shape is the product's signature.
-   *
-   * Two moves make it recognisable rather than generic-SaaS: one square corner
-   * at top-left, and a hard offset shadow with no blur. The square corner is
-   * where the state spine lands, so a flagged card reads as a tab rather than a
-   * rounded box with a stripe glued on. The offset shadow is geometric instead
-   * of atmospheric -- it looks engineered, which is the register a clinical
-   * reference should sit in.
-   */
+  /** White on a tinted page, round-cornered, no shadow: separation comes from colour. */
   .card {
-    @apply border-2 border-slate-200 bg-white;
-    border-radius: 0 1.15rem 1.15rem 1.15rem;
-    box-shadow: 5px 5px 0 0 rgba(30, 78, 140, .07);
+    @apply rounded-2xl border border-slate-200 bg-white;
   }
+  .card-hover { @apply transition-colors duration-150; }
+  .card-hover:hover { @apply border-navy-400 bg-navy-50; }
 
-  /** Interactive cards press into the page rather than floating off it. */
-  .card-hover {
-    @apply transition-all duration-150;
-  }
-  .card-hover:hover {
-    @apply border-navy-400;
-    transform: translate(2px, 2px);
-    box-shadow: 2px 2px 0 0 rgba(30, 78, 140, .22);
-  }
-
-  /**
-   * Header band. The micro-label is mono and letter-spaced so it reads as a
-   * field name on a record, not as a sentence.
-   */
   .card-head {
-    @apply flex items-center justify-between gap-3 border-b-2 border-slate-200
-           bg-slate-50 px-5 py-3;
+    @apply flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4;
   }
-  .card-title {
-    @apply font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-navy-700;
-  }
+  .card-title { @apply font-display text-lg font-medium tracking-tight text-navy-700; }
 
   /**
-   * A 5px spine in the state colour, squared off against the flat top-left
-   * corner. On a monograph this is the fastest read on the page.
+   * A band across the top edge. On a monograph its colour is the safety state
+   * and the fastest read on the page; apricot is the neutral, decorative one.
+   * An inset shadow, so it follows the rounded corners.
    */
-  .card-spine-critical { @apply border-l-[5px] border-l-critical-fg; }
-  .card-spine-caution  { @apply border-l-[5px] border-l-caution-fg; }
-  .card-spine-safe     { @apply border-l-[5px] border-l-safe-fg; }
-  .card-spine-navy     { @apply border-l-[5px] border-l-navy-600; }
+  .card-band           { box-shadow: inset 0 8px 0 0 var(--color-apricot); }
+  .card-spine-critical { box-shadow: inset 0 6px 0 0 var(--color-critical-fg); @apply pt-1.5; }
+  .card-spine-caution  { box-shadow: inset 0 6px 0 0 var(--color-caution-fg); @apply pt-1.5; }
+  .card-spine-safe     { box-shadow: inset 0 6px 0 0 var(--color-safe-fg); @apply pt-1.5; }
+  .card-spine-navy     { @apply border-navy-200; }
+
+  /** Inner pages open on a tinted band the first card overlaps. */
+  .page { @apply relative isolate; }
+  .page::before {
+    content: '';
+    @apply absolute left-1/2 top-0 -z-10 h-56 w-screen -translate-x-1/2 rounded-br-[4rem] bg-navy-50 sm:rounded-br-[7rem];
+  }
+
+  /** Directory rows: hairlines, the name large, facts in a second column. */
+  .list-row {
+    @apply grid gap-x-10 gap-y-2 py-5 sm:grid-cols-[1.6fr_1fr];
+  }
+  .list-title {
+    @apply block font-display text-xl font-medium leading-snug tracking-tight text-navy-700
+           decoration-apricot decoration-2 underline-offset-4 group-hover:underline;
+  }
+  .list-aside {
+    @apply flex items-baseline justify-between gap-4 text-sm sm:border-l sm:border-slate-200 sm:pl-6;
+  }
+  /**
+   * Tables on a phone: each row becomes a short list, with the last cell (the
+   * price) kept at the top right. Scrolling sideways hid the one figure most
+   * readers came for. Cells marked `max-sm:hidden` drop out.
+   */
+  @media (max-width: 639px) {
+    .table-stack, .table-stack tbody { display: block; }
+    .table-stack thead { @apply sr-only; }
+    .table-stack tr { @apply grid grid-cols-[1fr_auto] gap-x-4 px-4 py-3; }
+    .table-stack td { @apply col-start-1 px-0 py-0.5; }
+    .table-stack td:first-child { @apply text-base; }
+    .table-stack td:last-child { @apply col-start-2 row-start-1; }
+    .table-stack-actions td:last-child { @apply col-start-1 row-start-auto pt-2 text-left; }
+  }
+
+  /** Room for a finger wherever the screen is likely to be touched. */
+  @media (max-width: 1023px) {
+    main button, main .btn-primary, main .btn-ghost, main summary { min-height: 2.5rem; }
+  }
+
+  .pager {
+    @apply flex h-10 min-w-10 items-center justify-center rounded-full px-2 text-sm font-medium text-navy-700
+           hover:bg-navy-50 disabled:pointer-events-none disabled:text-slate-300;
+  }
+  .pager-current { @apply bg-navy-600 text-white hover:bg-navy-600; }
+
+  .nav-link {
+    @apply flex items-center border-b border-slate-200 py-3.5 text-lg text-slate-700 hover:text-navy-600
+           lg:border-b-[3px] lg:border-t-[3px] lg:border-transparent lg:py-0 lg:text-base;
+  }
+  .nav-link-active { @apply font-semibold text-navy-700 lg:border-b-navy-600; }
 
   /** Big, confident figures. Prices and counts should land. */
   .stat-value {
-    @apply font-display text-3xl font-bold tabular-nums leading-none tracking-tighter text-navy-700;
+    @apply font-display text-3xl font-light tabular-nums leading-tight tracking-tight text-navy-700;
   }
   .stat-label {
-    @apply font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400;
+    @apply text-sm text-slate-500;
   }
 
   /* ---------------------------------------------------------------- *
@@ -187,10 +216,10 @@
    * at these weights the tracking has to come in or they look loose.
    * ---------------------------------------------------------------- */
 
-  .h-page    { @apply font-display text-3xl font-bold tracking-tighter text-navy-700 sm:text-4xl; }
-  .h-section { @apply font-display text-xl font-bold tracking-tight text-navy-700; }
-  .h-sub     { @apply font-display text-base font-bold tracking-tight text-navy-700; }
-  .eyebrow   { @apply font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400; }
+  .h-page    { @apply text-balance font-display text-4xl font-light leading-tight tracking-tight text-navy-700 sm:text-5xl; }
+  .h-section { @apply text-balance font-display text-3xl font-light leading-tight tracking-tight text-navy-700 sm:text-4xl; }
+  .h-sub     { @apply font-display text-xl font-medium tracking-tight text-navy-700; }
+  .eyebrow   { @apply text-sm font-medium text-slate-500; }
 
   /* ---------------------------------------------------------------- *
    * /dev -- the instrument panel.
@@ -224,32 +253,32 @@
            font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm
-           font-medium transition disabled:cursor-not-allowed disabled:opacity-50
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm
+           font-semibold transition disabled:cursor-not-allowed disabled:opacity-50
            bg-navy-600 text-white hover:bg-navy-700
            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2
            focus-visible:outline-navy-500;
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm
-           font-medium transition disabled:cursor-not-allowed disabled:opacity-50
-           border border-slate-200 bg-white text-slate-700 hover:bg-slate-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm
+           font-semibold transition disabled:cursor-not-allowed disabled:opacity-50
+           border border-navy-300 bg-white text-navy-700 hover:border-navy-600 hover:bg-navy-50;
   }
   .input {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base
            outline-none placeholder:text-slate-400
            focus:border-navy-500 focus:ring-2 focus:ring-navy-100;
   }
   .chip {
     @apply inline-flex items-center gap-1 rounded-full border border-slate-200
-           bg-slate-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide
+           bg-white px-2.5 py-0.5 text-sm font-medium
            text-slate-600;
   }
   .label {
     @apply text-xs font-semibold uppercase tracking-wide text-slate-500;
   }
-  .th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
-  .td { @apply px-3 py-2 align-top text-sm text-slate-700; }
+  .th { @apply px-4 py-3 text-left text-sm font-medium text-slate-500; }
+  .td { @apply px-4 py-3 align-top text-sm text-slate-700; }
 
   .link {
     @apply text-navy-600 underline-offset-2 hover:text-navy-700 hover:underline;
@@ -306,9 +335,9 @@
   .flag-caution  { @apply rounded-xl border border-l-4 px-4 py-3 text-sm font-medium border-caution-br  bg-caution-bg  text-caution-fg; }
   .flag-critical { @apply rounded-xl border border-l-4 px-4 py-3 text-sm font-medium border-critical-br bg-critical-bg text-critical-fg; }
 
-  .chip-safe     { @apply inline-flex items-center gap-1 rounded-full border border-safe-br     bg-safe-bg     px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-safe-fg; }
-  .chip-caution  { @apply inline-flex items-center gap-1 rounded-full border border-caution-br  bg-caution-bg  px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-caution-fg; }
-  .chip-critical { @apply inline-flex items-center gap-1 rounded-full border border-critical-br bg-critical-bg px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-critical-fg; }
+  .chip-safe     { @apply inline-flex items-center gap-1 rounded-full border border-safe-br     bg-safe-bg     px-2.5 py-0.5 text-sm font-medium text-safe-fg; }
+  .chip-caution  { @apply inline-flex items-center gap-1 rounded-full border border-caution-br  bg-caution-bg  px-2.5 py-0.5 text-sm font-medium text-caution-fg; }
+  .chip-critical { @apply inline-flex items-center gap-1 rounded-full border border-critical-br bg-critical-bg px-2.5 py-0.5 text-sm font-medium text-critical-fg; }
 
   /* Full-bleed strips under the header. */
   .strip-warn { @apply border-b border-caution-br bg-caution-bg px-6 py-2 text-sm text-caution-fg; }
@@ -322,9 +351,9 @@
   .alert-ok    { @apply rounded-lg border px-4 py-3 text-sm border-safe-br     bg-safe-bg     text-safe-fg; }
   .alert-warn  { @apply rounded-lg border px-4 py-3 text-sm border-caution-br  bg-caution-bg  text-caution-fg; }
   .alert-err   { @apply rounded-lg border px-4 py-3 text-sm border-critical-br bg-critical-bg text-critical-fg; }
-  .chip-ok     { @apply inline-flex items-center gap-1 rounded-full border border-safe-br     bg-safe-bg     px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-safe-fg; }
-  .chip-warn   { @apply inline-flex items-center gap-1 rounded-full border border-caution-br  bg-caution-bg  px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-caution-fg; }
-  .chip-err    { @apply inline-flex items-center gap-1 rounded-full border border-critical-br bg-critical-bg px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-critical-fg; }
+  .chip-ok     { @apply inline-flex items-center gap-1 rounded-full border border-safe-br     bg-safe-bg     px-2.5 py-0.5 text-sm font-medium text-safe-fg; }
+  .chip-warn   { @apply inline-flex items-center gap-1 rounded-full border border-caution-br  bg-caution-bg  px-2.5 py-0.5 text-sm font-medium text-caution-fg; }
+  .chip-err    { @apply inline-flex items-center gap-1 rounded-full border border-critical-br bg-critical-bg px-2.5 py-0.5 text-sm font-medium text-critical-fg; }
   .input-hero  { @apply w-full rounded-lg border border-slate-300 bg-white px-4 py-2 text-base
                         outline-none placeholder:text-slate-400 h-12
                         focus:border-navy-500 focus:ring-2 focus:ring-navy-100; }

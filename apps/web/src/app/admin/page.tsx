@@ -16,7 +16,7 @@ export default function AdminPage() {
     return <p className="px-6 py-16 text-center text-sm text-slate-500">Administrator access only.</p>;
   }
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-6 py-8">
+    <div className="page mx-auto max-w-6xl space-y-8 px-6 pb-8 pt-12">
       <h1 className="h-page">Admin</h1>
       <Doctors />
       <NewArticle />
@@ -49,7 +49,7 @@ function Doctors() {
       <div className="card-head"><h2 className="card-title">Doctors</h2></div>
       {error && <p role="alert" className="px-5 pt-4 text-sm text-critical-fg">{error}</p>}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="table-stack table-stack-actions w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200">
               <th className="th">Name</th><th className="th">BMDC</th><th className="th">Specialty</th>
@@ -60,15 +60,15 @@ function Doctors() {
             {doctors.map((d) => (
               <tr key={d.id} className="border-b border-slate-100 last:border-0">
                 <td className="td"><div className="font-medium">{d.full_name}</div><div className="text-slate-500">{d.email}</div></td>
-                <td className="td tabular">{d.bmdc_no || '—'}</td>
-                <td className="td">{d.specialty ?? '—'}</td>
+                <td className={`td tabular ${d.bmdc_no ? '' : 'max-sm:hidden'}`}><span className="text-slate-500 sm:hidden">BMDC </span>{d.bmdc_no || '—'}</td>
+                <td className={`td ${d.specialty ? '' : 'max-sm:hidden'}`}>{d.specialty ?? '—'}</td>
                 <td className="td">{d.role === 'admin' ? 'Administrator' : d.status}</td>
-                <td className="td whitespace-nowrap text-right">
+                <td className="td flex gap-2 whitespace-nowrap sm:justify-end">
                   {d.role === 'doctor' && d.status !== 'approved' && (
                     <button type="button" className="btn-primary px-3 py-1 text-xs" onClick={() => void setStatus(d.id, 'approved')}>Approve</button>
                   )}
                   {d.role === 'doctor' && d.status !== 'rejected' && (
-                    <button type="button" className="btn-ghost ml-2 px-3 py-1 text-xs" onClick={() => void setStatus(d.id, 'rejected')}>
+                    <button type="button" className="btn-ghost px-3 py-1 text-xs" onClick={() => void setStatus(d.id, 'rejected')}>
                       {d.status === 'approved' ? 'Remove access' : 'Reject'}
                     </button>
                   )}

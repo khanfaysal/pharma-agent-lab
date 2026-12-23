@@ -62,6 +62,17 @@ never text. Use `agent-ink` for agent-coloured words.
 
 Safety colours (`safe`/`caution`/`critical`) are a separate axis from both.
 
+Apricot (`--color-apricot`) is decoration for the directory: the capsule artwork and
+the band on a card. 2.1 on white, so never text, and never a state -- `caution` is
+the neighbouring hue and it means something.
+
+### Every page works on a phone
+
+Directory tables carry `.table-stack`, which turns rows into short lists below
+640px so the price is never off-screen. Give a new table the class; put the figure
+that matters in the last cell. Under 1024px, controls get a 40px minimum height, and
+nothing may appear on hover alone.
+
 ### Branding never touches results
 
 `SponsorSlot` is a labelled box fed by the `sponsor_slot` table. It does not
@@ -70,6 +81,7 @@ inside results or answers would make both untrustworthy, and the evals with them
 
 ### Doctor accounts
 
+Disease pages need an approved account in every configuration (`requireAccount`).
 `AUTH_REQUIRED=true` leaves only the AI search (`POST /api/chat`) public and keeps
 the directory for approved doctors. Signed-out questions run with `guest: true`
 (`agent/guest.ts`): dosing is removed from tool results, forbidden in the prompt and

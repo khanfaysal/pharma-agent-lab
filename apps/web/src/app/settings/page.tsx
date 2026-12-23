@@ -31,7 +31,7 @@ export default function SettingsPage() {
   const { settings, update, reset, loaded } = useSettings();
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-8">
+    <div className="page mx-auto max-w-2xl px-6 pb-8 pt-12">
       <header className="mb-6">
         <h1 className="h-page">Settings</h1>
         <p className="mt-1 text-sm text-slate-500">

@@ -68,6 +68,11 @@ export function requireDoctor(req: Request, res: Response, next: NextFunction): 
   const open = req.path === '/health' || req.path.startsWith('/auth/')
     || (req.method === 'POST' && req.path === '/chat');
   if (!config.auth.required || open) { next(); return; }
+  requireAccount(req, res, next);
+}
+
+/** Any approved account, doctor or administrator, whatever AUTH_REQUIRED says. */
+export function requireAccount(req: Request, res: Response, next: NextFunction): void {
   currentAccount(req)
     .then((account) => (account ? next() : res.status(401).json({ error: 'Please sign in with a doctor account.' })))
     .catch(next);

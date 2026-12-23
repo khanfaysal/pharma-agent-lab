@@ -28,7 +28,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-6 py-14">
+    <div className="page mx-auto max-w-md px-6 pb-8 pt-14">
       <h1 className="h-page mb-6">Sign in</h1>
       <form onSubmit={submit} className="card space-y-4 p-6">
         <label className="block text-sm font-medium">

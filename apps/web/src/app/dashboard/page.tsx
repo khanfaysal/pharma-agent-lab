@@ -13,6 +13,14 @@ import { relativeTime, useHistory } from '@/lib/history';
  * view of the same activity.
  */
 
+/** An answer as one line of prose: no table rows, bold marks or record ids. */
+const preview = (answer: string) => answer
+  .split('\n')
+  .filter((line) => !line.trim().startsWith('|'))
+  .join(' ')
+  .replace(/\*\*|\[[a-z]+:\d+\]|^#+\s/g, '')
+  .replace(/\s+/g, ' ');
+
 function Stat({ value, label }: { value: number | undefined; label: string }) {
   return (
     <div className="card card-spine-navy px-4 py-3.5">
@@ -31,9 +39,9 @@ export default function DashboardPage() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-6 py-8">
+    <div className="page mx-auto max-w-3xl space-y-12 px-6 pb-8 pt-12">
       <header>
-        <h1 className="h-page">Dashboard</h1>
+        <h1 className="h-page">History</h1>
         <p className="mt-1 text-sm text-slate-500">
           Your recent questions, and what this assistant can answer from.
         </p>
@@ -69,7 +77,7 @@ export default function DashboardPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-navy-700">{e.question}</p>
-                    <p className="mt-1 line-clamp-2 text-sm text-slate-600">{e.answer}</p>
+                    <p className="mt-1 line-clamp-2 text-sm text-slate-600">{preview(e.answer)}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400">
                       <span>{relativeTime(e.askedAt)}</span>
                       {e.citations.length > 0 && (
@@ -83,7 +91,7 @@ export default function DashboardPage() {
                     type="button"
                     onClick={() => remove(e.id)}
                     aria-label="Remove from history"
-                    className="shrink-0 text-xs text-slate-300 opacity-0 transition group-hover:opacity-100 hover:text-navy-700"
+                    className="shrink-0 text-xs text-slate-500 transition hover:text-navy-700 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
                   >
                     Remove
                   </button>

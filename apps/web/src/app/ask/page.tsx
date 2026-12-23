@@ -95,14 +95,15 @@ function AskView() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-3xl flex-col px-6 py-8">
+    <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-3xl flex-col px-6 pb-8 pt-12">
       <header className="mb-6 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <AgentOrb size={26} thinking={busy} />
+        <div className="flex items-center gap-4">
+          <AgentOrb size={36} thinking={busy} />
           <div>
-            <h1 className="text-base font-semibold leading-tight">Assistant</h1>
-            <p className="text-xs text-slate-500">
-              {busy ? 'Checking the catalog…' : 'Ask follow-ups — it remembers the conversation.'}
+            <h1 className="font-display text-3xl font-light leading-tight sm:text-4xl">Assistant</h1>
+            <p className="mt-1 text-sm text-slate-600">
+              {busy ? 'Checking the catalog…'
+                : `Ask about a brand, ${isGuest ? '' : 'a dose, '}an interaction or a price, then follow up.`}
             </p>
           </div>
         </div>
@@ -114,15 +115,6 @@ function AskView() {
       </header>
 
       <div className="flex-1 space-y-6 pb-4">
-        {turns.length === 0 && (
-          <div className="card px-5 py-10 text-center">
-            <AgentOrb size={32} />
-            <p className="mt-3 text-sm text-slate-500">
-              Ask about a brand, a generic, a dose, an interaction or a price.
-            </p>
-          </div>
-        )}
-
         {turns.map((turn) => (
           <div key={turn.id} className="space-y-3">
             <div className="flex">
@@ -152,7 +144,7 @@ function AskView() {
       </div>
 
       {isGuest && remaining !== 0 && (
-        <p className="text-xs text-slate-500">
+        <p className="text-sm text-slate-600">
           {remaining === undefined
             ? '3 free questions a day without signing in.'
             : `${remaining} free ${remaining === 1 ? 'question' : 'questions'} left today.`}
@@ -160,16 +152,16 @@ function AskView() {
       )}
       <form
         onSubmit={(e) => { e.preventDefault(); void send(draft, conversationId); }}
-        className="sticky bottom-0 z-10 mt-6 flex gap-2 border-t border-slate-200 bg-canvas pb-5 pt-4"
+        className="sticky bottom-0 z-10 mt-3 flex gap-2 bg-canvas pb-5 pt-3"
       >
         <input
-          className="input h-11 rounded-xl"
+          className="input h-12 rounded-full px-5"
           placeholder={turns.length ? 'Ask a follow-up…' : 'Ask about a medicine…'}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           disabled={busy}
         />
-        <button type="submit" className="btn-primary h-11 shrink-0 rounded-xl px-5" disabled={busy || !draft.trim()}>
+        <button type="submit" className="btn-primary h-12 shrink-0" disabled={busy || !draft.trim()}>
           {busy ? '…' : 'Send'}
         </button>
       </form>

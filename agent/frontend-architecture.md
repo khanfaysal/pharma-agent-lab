@@ -56,11 +56,21 @@ before it is readable.
 
 ## Typography
 
-Space Grotesk for headlines (technical edge), Plus Jakarta Sans for body
-(humanist, readable through long clinical prose). Both self-hosted through
-`next/font`, bound to `--font-display` / `--font-body` and exposed as
-`font-display` / `font-sans`. Fallback metrics are generated, so there is no
-layout shift.
+Albert Sans throughout: headlines large and light, text at normal weights. Anek
+Bangla follows it in the stack for Bangla answers and the taka sign, which Albert
+Sans lacks. Both self-hosted through `next/font` and exposed as `font-display` /
+`font-sans`.
+
+## Page shapes
+
+- `.page` on a page's outer element draws the tinted band behind its heading. The
+  first card overlaps it.
+- `.card` for a contained record; `.list-row` for long directory lists, which are
+  hairlines rather than a stack of boxes.
+- `.card-spine-critical` / `-caution` put the safety colour across a card's top edge.
+- `Capsules.tsx` holds the logo mark and the hero artwork. Both are drawn, so the
+  site shows no stock people, clinics or products.
+- `Pager` is the one pagination control.
 
 ## `lib/api.ts` -- the whole data layer
 

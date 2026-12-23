@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, money, type Article, type BrandRow } from '@/lib/api';
 import { AnswerBody } from '@/components/AnswerBody';
+import { Pager } from '@/components/Pager';
 import { SponsorSlot } from '@/components/SponsorSlot';
 
 interface Detail {
@@ -58,7 +59,7 @@ export default function DiseasePage() {
     );
   }
   if (!detail) {
-    return <div className="mx-auto max-w-6xl px-6 py-8"><div className="h-40 animate-pulse rounded-xl bg-slate-100" /></div>;
+    return <div className="page mx-auto max-w-6xl px-6 pb-8 pt-12"><div className="h-40 animate-pulse rounded-xl bg-slate-100" /></div>;
   }
 
   const { disease, generics, articles } = detail;
@@ -66,7 +67,7 @@ export default function DiseasePage() {
     `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(`${disease.name} AND ${filter}`)}`;
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
+    <div className="page mx-auto max-w-6xl px-6 pb-8 pt-12">
       <nav className="mb-4 text-xs text-slate-500">
         <Link href="/diseases" className="hover:text-navy-600">Diseases</Link>
         <span className="mx-1.5">/</span>
@@ -74,7 +75,7 @@ export default function DiseasePage() {
       </nav>
       <h1 className="h-page mb-6">{disease.name}</h1>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0 space-y-6">
           <section className="card overflow-hidden">
             <div className="card-head">
@@ -83,11 +84,11 @@ export default function DiseasePage() {
             </div>
             <div className="flex flex-wrap gap-3 border-b border-slate-200 p-4">
               <input
-                className="input max-w-[14rem]" placeholder="Brand or company" aria-label="Filter brands"
+                className="input sm:max-w-[14rem]" placeholder="Brand or company" aria-label="Filter brands"
                 value={q} onChange={(e) => setQ(e.target.value)}
               />
               <select
-                className="input max-w-[16rem]" aria-label="Ingredient"
+                className="input sm:max-w-[16rem]" aria-label="Ingredient"
                 value={generic} onChange={(e) => { setGeneric(e.target.value); setOffset(0); }}
               >
                 <option value="">All ingredients</option>
@@ -96,7 +97,7 @@ export default function DiseasePage() {
                 ))}
               </select>
               <select
-                className="input max-w-[10rem]" aria-label="Sort"
+                className="input sm:max-w-[10rem]" aria-label="Sort"
                 value={sort} onChange={(e) => { setSort(e.target.value as 'name' | 'price'); setOffset(0); }}
               >
                 <option value="name">Name A–Z</option>
@@ -104,7 +105,7 @@ export default function DiseasePage() {
               </select>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="table-stack w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200">
                     <th className="th">#</th>
@@ -117,7 +118,7 @@ export default function DiseasePage() {
                 <tbody>
                   {brands?.results.map((b, i) => (
                     <tr key={b.brand_id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                      <td className="td tabular text-slate-500">{offset + i + 1}</td>
+                      <td className="td tabular text-slate-500 max-sm:hidden">{offset + i + 1}</td>
                       <td className="td">
                         <Link href={`/brand/${b.brand_id}`} className="link font-medium">{b.brand_name}</Link>
                         <div className="text-xs text-slate-500">{b.company_name}</div>
@@ -133,15 +134,9 @@ export default function DiseasePage() {
                 <p className="px-4 py-8 text-center text-sm text-slate-500">No brands match these filters.</p>
               )}
             </div>
-            {brands && brands.total > PAGE && (
-              <div className="flex items-center justify-center gap-3 border-t border-slate-200 p-3">
-                <button type="button" className="btn-ghost text-xs" disabled={offset === 0}
-                  onClick={() => setOffset(Math.max(0, offset - PAGE))}>Previous</button>
-                <span className="text-xs tabular text-slate-500">
-                  {offset + 1}–{Math.min(offset + PAGE, brands.total)} of {brands.total.toLocaleString()}
-                </span>
-                <button type="button" className="btn-ghost text-xs" disabled={offset + PAGE >= brands.total}
-                  onClick={() => setOffset(offset + PAGE)}>Next</button>
+            {brands && (
+              <div className="px-4 pb-6">
+                <Pager total={brands.total} size={PAGE} offset={offset} onChange={setOffset} />
               </div>
             )}
           </section>
@@ -182,8 +177,8 @@ export default function DiseasePage() {
           </section>
         </div>
 
-        <div className="space-y-6">
-          <SponsorSlot placement="disease" diseaseId={disease.id} />
+        <div className="contents lg:block lg:space-y-6">
+          <div className="order-first lg:order-none"><SponsorSlot placement="disease" diseaseId={disease.id} /></div>
           <section className="card overflow-hidden">
             <div className="card-head">
               <h2 className="card-title">Ingredients</h2>

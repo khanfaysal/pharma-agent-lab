@@ -68,7 +68,7 @@ export default function MedicinePage() {
   const cheapest = brands[0];
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
+    <div className="page mx-auto max-w-6xl px-6 pb-8 pt-12">
       <nav className="mb-4 text-xs text-slate-400">
         <Link href="/browse" className="hover:text-navy-600">Medicines</Link>
         <span className="mx-1.5">/</span>
@@ -89,10 +89,10 @@ export default function MedicinePage() {
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_22rem]">
         {/* ------------------------------------------ monograph (facts) */}
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
             {[
               ['Brands', g.brand_count.toLocaleString()],
               ['From', money(g.cheapest_brand_price)],
@@ -132,7 +132,7 @@ export default function MedicinePage() {
                 <span className="chip">{brands.length}</span>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="table-stack w-full text-sm">
                   <thead>
                     <tr className="border-b border-slate-200">
                       <th className="th">Brand</th>
@@ -163,7 +163,7 @@ export default function MedicinePage() {
         </div>
 
         {/* --------------------------------------- agent panel (generated) */}
-        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+        <aside className="order-first space-y-4 lg:order-none lg:sticky lg:top-24 lg:self-start">
           <AskAboutThis generic={g} onOpenChat={(q) =>
             router.push(`/ask?q=${encodeURIComponent(q)}`)} />
           <SponsorSlot placement="medicine" genericId={g.generic_id} />

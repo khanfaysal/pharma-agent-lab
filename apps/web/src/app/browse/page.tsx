@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { api, money, type BrandRow, type GenericRow } from '@/lib/api';
+import { Pager } from '@/components/Pager';
 
 /**
  * The directory proper. No agent, no generated text -- every row here is a
@@ -97,179 +98,127 @@ function BrowseView() {
   useEffect(() => { void load(); }, [load]);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
-      <header className="mb-6">
-        <h1 className="h-page">Browse medicines</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Every record here comes straight from the catalog.
-        </p>
-      </header>
+    <div className="page mx-auto max-w-6xl px-6 pb-8 pt-12">
+      <h1 className="h-page">Medicines</h1>
+
+      <input
+        type="search"
+        className="input mt-8 h-14 rounded-full px-6 text-lg"
+        placeholder={view === 'brands' ? 'Search by brand, ingredient or manufacturer' : 'Search active ingredients'}
+        aria-label="Search medicines"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
 
       {/* ------------------------------------------------- controls */}
-      <div className="card mb-6 p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-lg border border-slate-200 p-0.5">
-            {(['generics', 'brands'] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setView(v)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize transition ${
-                  view === v ? 'bg-navy-600 text-white' : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-
-          <input
-            className="input max-w-xs"
-            placeholder={view === 'brands' ? 'Search brand or manufacturer…' : 'Search generics…'}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-
-          {view === 'generics' && (
-            <select
-              className="input max-w-[16rem]"
-              value={cls}
-              onChange={(e) => setCls(e.target.value)}
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-slate-200 bg-white p-2 pr-3">
+        <div className="flex gap-1">
+          {([['generics', 'Active ingredients'], ['brands', 'Brands']] as const).map(([v, label]) => (
+            <button
+              key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
+              className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                view === v ? 'bg-navy-600 text-white' : 'text-navy-700 hover:bg-navy-50'
+              }`}
             >
-              <option value="">All therapeutic classes</option>
-              {classes.map((c) => (
-                <option key={c.name} value={c.name}>{c.name} ({c.n})</option>
-              ))}
-            </select>
-          )}
+              {label}
+            </button>
+          ))}
         </div>
-
-        {view === 'generics' && !q.trim() && !cls && (
-          <div className="mt-3 flex flex-wrap gap-1">
-            {LETTERS.map((l) => {
-              const n = counts[l] ?? 0;
-              return (
-                <button
-                  key={l}
-                  type="button"
-                  disabled={n === 0}
-                  onClick={() => setLetter(l)}
-                  title={n ? `${n} generics` : 'none'}
-                  className={`h-7 w-7 rounded text-xs font-medium transition ${
-                    letter === l ? 'bg-navy-600 text-white'
-                      : n === 0 ? 'text-slate-300'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  {l}
-                </button>
-              );
-            })}
-          </div>
+        {view === 'generics' && (
+          <select
+            className="input w-full border-transparent sm:ml-auto lg:text-sm sm:w-auto sm:max-w-xs"
+            aria-label="Therapeutic class"
+            value={cls}
+            onChange={(e) => setCls(e.target.value)}
+          >
+            <option value="">All therapeutic classes</option>
+            {classes.map((c) => (
+              <option key={c.name} value={c.name}>{c.name} ({c.n})</option>
+            ))}
+          </select>
         )}
       </div>
 
+      {!q.trim() && !cls && (
+        <div className="mt-5 flex flex-wrap gap-x-0.5 gap-y-1" role="group" aria-label="Starting letter">
+          {LETTERS.map((l) => {
+            const n = view === 'brands' ? 1 : counts[l] ?? 0;
+            return (
+              <button
+                key={l} type="button" disabled={n === 0} onClick={() => setLetter(l)} aria-pressed={letter === l}
+                className={`pager ${letter === l ? 'pager-current' : ''}`}
+              >
+                {l}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* ---------------------------------------------------- results */}
       {!ready ? (
-        <div className="space-y-2">
+        <div className="mt-10 space-y-3">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-14 animate-pulse rounded-lg bg-slate-100" />
+            <div key={i} className="h-16 animate-pulse rounded-lg bg-slate-100" />
           ))}
         </div>
       ) : (
-      <div className={loading ? 'pointer-events-none opacity-60 transition-opacity' : 'transition-opacity'}>
-      {view === 'generics' ? (
-        <>
-          <p className="eyebrow mb-3">
-            {total.toLocaleString()} generic{total === 1 ? '' : 's'}
-          </p>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {generics.map((g) => (
-              <li key={g.generic_id}>
-                <Link
-                  href={`/medicine/${g.generic_id}`}
-                  className="card card-hover flex items-center justify-between gap-3 px-4 py-3.5"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-navy-700">{g.generic_name}</div>
-                    {g.therapeutic_classes && (
-                      <div className="truncate text-xs text-slate-400">{g.therapeutic_classes}</div>
-                    )}
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <div className="text-base font-bold tabular text-navy-700">{money(g.cheapest_brand_price)}</div>
-                    <div className="stat-label mt-0.5">{g.brand_count} brands</div>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-
-          {total > PAGE && (
-            <div className="mt-6 flex items-center justify-center gap-3">
-              <button
-                type="button" className="btn-ghost text-xs"
-                disabled={offset === 0}
-                onClick={() => setOffset(Math.max(0, offset - PAGE))}
-              >
-                Previous
-              </button>
-              <span className="text-xs tabular text-slate-500">
-                {offset + 1}–{Math.min(offset + PAGE, total)} of {total.toLocaleString()}
-              </span>
-              <button
-                type="button" className="btn-ghost text-xs"
-                disabled={offset + PAGE >= total}
-                onClick={() => setOffset(offset + PAGE)}
-              >
-                Next
-              </button>
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="card overflow-x-auto">
-          {fuzzy && (
-            <p className="border-b border-slate-200 px-4 py-2 text-sm text-caution-fg">
-              No exact match. Showing the closest spellings.
-            </p>
-          )}
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200">
-                <th className="th">Brand</th>
-                <th className="th">Manufacturer</th>
-                <th className="th">Generic</th>
-                <th className="th">Form</th>
-                <th className="th text-right">Price</th>
-              </tr>
-            </thead>
-            <tbody>
-              {brands.map((b) => (
-                <tr key={b.brand_id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                  <td className="td font-medium"><Link href={`/brand/${b.brand_id}`} className="link">{b.brand_name}</Link></td>
-                  <td className="td text-slate-500">{b.company_name}</td>
-                  <td className="td">
-                    {b.generic_id ? (
-                      <Link href={`/medicine/${b.generic_id}`} className="link">{b.generic_name}</Link>
-                    ) : b.generic_name}
-                  </td>
-                  <td className="td text-slate-500">
-                    {[b.form, b.strength].filter(Boolean).join(' · ') || '—'}
-                  </td>
-                  <td className="td text-right tabular">{money(b.price_min)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {brands.length === 0 && (
-            <p className="px-4 py-8 text-center text-sm text-slate-400">
-              No brands matched. Try a different spelling.
-            </p>
+        <div className={`mt-8 transition-opacity ${loading ? 'pointer-events-none opacity-60' : ''}`}>
+          {view === 'generics' ? (
+            <>
+              <p className="text-sm text-slate-600">
+                {total.toLocaleString()} {total === 1 ? 'ingredient' : 'ingredients'}
+              </p>
+              <ul className="mt-4 border-t border-slate-200">
+                {generics.map((g) => (
+                  <li key={g.generic_id} className="border-b border-slate-200">
+                    <Link href={`/medicine/${g.generic_id}`} className="list-row group">
+                      <span className="min-w-0">
+                        <span className="list-title">{g.generic_name}</span>
+                        {g.therapeutic_classes && (
+                          <span className="mt-1 block text-sm text-slate-600">{g.therapeutic_classes}</span>
+                        )}
+                      </span>
+                      <span className="list-aside">
+                        <span className="text-slate-600">{g.brand_count || 'No'} {g.brand_count === 1 ? 'brand' : 'brands'}</span>
+                        {g.cheapest_brand_price !== null && (
+                          <span className="font-medium tabular text-navy-700">from {money(g.cheapest_brand_price)}</span>
+                        )}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Pager total={total} size={PAGE} offset={offset} onChange={(o) => { setOffset(o); window.scrollTo({ top: 0 }); }} />
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-slate-600">
+                {fuzzy ? 'No exact match. Showing the closest spellings.' : `Showing ${brands.length} packs`}
+              </p>
+              <ul className="mt-4 border-t border-slate-200">
+                {brands.map((b) => (
+                  <li key={b.brand_id} className="border-b border-slate-200">
+                    <Link href={`/brand/${b.brand_id}`} className="list-row group">
+                      <span className="min-w-0">
+                        <span className="list-title">{b.brand_name}</span>
+                        <span className="mt-1 block text-sm text-slate-600">{b.generic_name}</span>
+                        <span className="block text-sm text-slate-600">{b.company_name}</span>
+                      </span>
+                      <span className="list-aside">
+                        <span className="text-slate-600">{[b.form, b.strength].filter(Boolean).join(', ')}</span>
+                        <span className="font-medium tabular text-navy-700">{money(b.price_min)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {brands.length === 0 && (
+                <p className="py-10 text-center text-slate-600">No brands matched. Try a different spelling.</p>
+              )}
+            </>
           )}
         </div>
-      )}
-      </div>
       )}
     </div>
   );
