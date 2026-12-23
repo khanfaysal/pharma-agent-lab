@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
 import { signOut, useSession } from '@/lib/session';
 
 /**
@@ -32,12 +34,37 @@ const DEV_NAV = [
   { href: '/settings', label: 'Settings' },
 ];
 
+/** Fired by the admin page after a decision, so the count does not lag behind it. */
+export const DOCTORS_CHANGED = 'doctors-changed';
+
+/** Registrations waiting for approval. Checked on each page and once a minute. */
+function usePendingDoctors(isAdmin: boolean, pathname: string): number {
+  const [pending, setPending] = useState(0);
+
+  useEffect(() => {
+    if (!isAdmin) { setPending(0); return; }
+    // A failed check keeps the last count; the next one corrects it.
+    const load = () => {
+      api.get<{ pending: number }>('/admin/doctors/pending-count')
+        .then((r) => setPending(r.pending)).catch(() => undefined);
+    };
+    load();
+    const timer = setInterval(load, 60_000);
+    window.addEventListener(DOCTORS_CHANGED, load);
+    return () => { clearInterval(timer); window.removeEventListener(DOCTORS_CHANGED, load); };
+  }, [isAdmin, pathname]);
+
+  return pending;
+}
+
 export function Nav() {
   const pathname = usePathname() ?? '/';
-  const inDev = pathname === '/dev' || pathname.startsWith('/dev/');
   const { user } = useSession();
+  const isAdmin = user?.role === 'admin';
+  const inDev = isAdmin && (pathname === '/dev' || pathname.startsWith('/dev/'));
+  const pending = usePendingDoctors(isAdmin, pathname);
   const items = inDev ? DEV_NAV
-    : user?.role === 'admin' ? [...USER_NAV, { href: '/admin', label: 'Admin' }]
+    : isAdmin ? [...USER_NAV, { href: '/admin', label: 'Admin' }]
     : USER_NAV;
 
   const isActive = (href: string) =>
@@ -73,6 +100,14 @@ export function Nav() {
               }`}
             >
               {item.label}
+              {item.href === '/admin' && pending > 0 && (
+                <span
+                  className="ml-1.5 inline-block min-w-5 rounded-full bg-critical-fg px-1.5 text-center text-xs font-semibold leading-5 tabular text-white"
+                  aria-label={`${pending} waiting for approval`}
+                >
+                  {pending > 99 ? '99+' : pending}
+                </span>
+              )}
             </Link>
           ))}
         </nav>
@@ -87,17 +122,17 @@ export function Nav() {
                 </button>
               </>
             ) : (
-              <Link href="/login" className="btn-primary px-3 py-1.5 text-xs">Doctor sign in</Link>
+              <Link href="/login" className="btn-primary px-3 py-1.5 text-xs">Sign in</Link>
             )}
           </div>
         )}
 
-        <Link
+        {isAdmin && <Link
           href={inDev ? '/' : '/dev'}
           className={`${inDev ? 'ml-auto ' : ''}rounded-md border border-slate-200 px-2.5 py-1 text-xs text-ink-500 hover:bg-ink-100 hover:text-ink-800`}
         >
           {inDev ? 'Exit dev tools' : 'Developer tools'}
-        </Link>
+        </Link>}
       </div>
     </header>
   );

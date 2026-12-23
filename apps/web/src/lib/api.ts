@@ -96,6 +96,8 @@ export interface AgentRunResult {
   status: 'ok' | 'error' | 'max_steps';
   degraded: boolean;
   error?: string;
+  /** Present when the question was asked without signing in. */
+  guest?: { limit: number; remaining: number };
 }
 
 export interface ComparisonResult {

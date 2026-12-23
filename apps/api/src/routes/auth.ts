@@ -41,6 +41,13 @@ interface Account { id: number; full_name: string; email: string; role: 'doctor'
 const bearer = (req: Request): string =>
   /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
 
+/**
+ * Cloudflare fronts the deployed API and sets this header itself; the
+ * forwarded-for chain can be written by the caller.
+ */
+export const clientAddress = (req: Request): string =>
+  req.get('cf-connecting-ip') ?? req.ip ?? 'unknown';
+
 /** The approved account behind this request. Revoking approval ends access at once. */
 async function currentAccount(req: Request): Promise<Account | null> {
   const token = bearer(req);
@@ -53,16 +60,26 @@ async function currentAccount(req: Request): Promise<Account | null> {
   );
 }
 
-/** Closes the API to everyone but approved doctors when AUTH_REQUIRED is on. */
+/**
+ * With AUTH_REQUIRED on, only the AI search (POST /chat) is public; the
+ * directory is for approved doctors.
+ */
 export function requireDoctor(req: Request, res: Response, next: NextFunction): void {
-  if (!config.auth.required || req.path === '/health' || req.path.startsWith('/auth/')) { next(); return; }
+  const open = req.path === '/health' || req.path.startsWith('/auth/')
+    || (req.method === 'POST' && req.path === '/chat');
+  if (!config.auth.required || open) { next(); return; }
   currentAccount(req)
     .then((account) => (account ? next() : res.status(401).json({ error: 'Please sign in with a doctor account.' })))
     .catch(next);
 }
 
-/** Always on, whatever AUTH_REQUIRED says: these routes change data. */
-function requireAdmin(req: Request, res: Response, next: NextFunction): void {
+/** Whether to apply the public AI search's limits. With AUTH_REQUIRED off there are none. */
+export async function isGuest(req: Request): Promise<boolean> {
+  return config.auth.required && (await currentAccount(req)) === null;
+}
+
+/** Always on, whatever AUTH_REQUIRED says: admin actions and developer tools. */
+export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
   currentAccount(req)
     .then((account) => (account?.role === 'admin'
       ? next()
@@ -92,20 +109,34 @@ function recordFailure(key: string): void {
 const invalid = (res: Response, error: z.ZodError) =>
   res.status(400).json({ error: error.issues[0]?.message ?? 'invalid body' });
 
-const registerSchema = z.object({
+const personSchema = z.object({
   full_name: z.string().trim().min(3, 'Enter your full name.').max(150),
   email: z.string().trim().toLowerCase().email('Enter a valid email address.').max(200),
-  bmdc_no: z.string().trim().regex(/^[A-Za-z]?-?\d{3,8}$/, 'Enter your BMDC registration number, e.g. A-12345.'),
-  specialty_id: z.number().int().positive().nullable().default(null),
   password: z.string().min(8, 'Use at least 8 characters for the password.').max(200),
 });
+
+const doctorSchema = personSchema.extend({
+  bmdc_no: z.string().trim().regex(/^[A-Za-z]?-?\d{3,8}$/, 'Enter your BMDC registration number, e.g. A-12345.'),
+  specialty_id: z.number().int().positive().nullable().default(null),
+});
+const adminSchema = personSchema.extend({
+  admin_code: z.string('Enter the administrator code.').trim().min(1, 'Enter the administrator code.').max(200),
+});
+
+const MIN_CODE_LENGTH = 12;
+
+/** Hashing first gives timingSafeEqual the equal lengths it needs. */
+const sameSecret = (a: string, b: string): boolean =>
+  timingSafeEqual(Buffer.from(sha256(a), 'hex'), Buffer.from(sha256(b), 'hex'));
 
 authRouter.get('/auth/specialties', wrap(async (_req, res) => {
   res.json({ specialties: await query('SELECT id, specialty AS name FROM specialty ORDER BY specialty') });
 }));
 
 authRouter.post('/auth/register', wrap(async (req, res) => {
-  const parsed = registerSchema.safeParse(req.body);
+  if (req.body?.role === 'admin') { await registerAdmin(req, res); return; }
+
+  const parsed = doctorSchema.safeParse(req.body);
   if (!parsed.success) { invalid(res, parsed.error); return; }
   const d = parsed.data;
 
@@ -117,6 +148,36 @@ authRouter.post('/auth/register', wrap(async (req, res) => {
   if (!row) { res.status(409).json({ error: 'An account with this email already exists.' }); return; }
   res.status(201).json({ status: 'pending' });
 }));
+
+/** An administrator needs no BMDC number and no approval: the code is the approval. */
+async function registerAdmin(req: Request, res: Response): Promise<void> {
+  const parsed = adminSchema.safeParse(req.body);
+  if (!parsed.success) { invalid(res, parsed.error); return; }
+  const d = parsed.data;
+
+  if (config.auth.adminCode.length < MIN_CODE_LENGTH) {
+    res.status(403).json({ error: 'Administrator registration is turned off on this site.' });
+    return;
+  }
+  const key = `admin-code:${clientAddress(req)}`;
+  if (isThrottled(key)) {
+    res.status(429).json({ error: 'Too many failed attempts. Try again in 15 minutes.' });
+    return;
+  }
+  if (!sameSecret(d.admin_code, config.auth.adminCode)) {
+    recordFailure(key);
+    res.status(403).json({ error: 'The administrator code is incorrect.' });
+    return;
+  }
+
+  const row = await queryOne(
+    `INSERT INTO doctor_account (full_name, email, bmdc_no, password_hash, role, status)
+     VALUES ($1, $2, '', $3, 'admin', 'approved') ON CONFLICT (lower(email)) DO NOTHING RETURNING id`,
+    [d.full_name, d.email, await hashPassword(d.password)],
+  );
+  if (!row) { res.status(409).json({ error: 'An account with this email already exists.' }); return; }
+  res.status(201).json({ status: 'approved' });
+}
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().min(1, 'Enter your email.').max(200),
@@ -187,6 +248,10 @@ authRouter.get('/admin/doctors', requireAdmin, wrap(async (_req, res) => {
         ORDER BY (a.status = 'pending') DESC, a.created_at DESC LIMIT 200`,
     ),
   });
+}));
+
+authRouter.get('/admin/doctors/pending-count', requireAdmin, wrap(async (_req, res) => {
+  res.json(await queryOne(`SELECT count(*)::int AS pending FROM doctor_account WHERE status = 'pending'`));
 }));
 
 authRouter.post('/admin/doctors/:id/status', requireAdmin, wrap(async (req, res) => {

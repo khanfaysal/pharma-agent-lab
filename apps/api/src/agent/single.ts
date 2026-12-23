@@ -2,6 +2,7 @@ import { config } from '../config.js';
 import { callModel, resolveTier, type ResolvedModel } from '../providers/registry.js';
 import { executeTool, schemasFor } from '../tools/registry.js';
 import { AgentContext } from './context.js';
+import { GUEST_RULES, withholdDosing } from './guest.js';
 import { SYSTEM_ANSWERER } from './prompts.js';
 import { loadConversation } from './recorder.js';
 import { routeQuestion, type RoutingDecision } from './router.js';
@@ -43,7 +44,9 @@ export async function runSingleModel(
   const model = resolveTier(tier);
   const maxSteps = req.maxSteps ?? config.agent.maxSteps;
 
-  const ctx = new AgentContext(SYSTEM_ANSWERER, req.question, history);
+  const ctx = new AgentContext(
+    req.guest ? `${SYSTEM_ANSWERER}\n\n${GUEST_RULES}` : SYSTEM_ANSWERER, req.question, history,
+  );
   const tools = schemasFor(routing.toolGroup);
 
   // Once a model has failed over, stay on the one that answered: going back to
@@ -91,6 +94,7 @@ export async function runSingleModel(
     for (let i = 0; i < executed.length; i++) {
       const call = res.toolCalls[i]!;
       const exec = executed[i]!;
+      if (req.guest) exec.result = withholdDosing(exec.result);
       ctx.pushToolResult(call.id, call.name, call.arguments, exec.result);
       await recorder.record({
         kind: 'tool',

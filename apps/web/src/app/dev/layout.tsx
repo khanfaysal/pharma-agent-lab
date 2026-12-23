@@ -1,3 +1,5 @@
+import { AdminOnly } from '@/components/AdminOnly';
+
 /**
  * Full-bleed shell for the lab surface.
  *
@@ -12,5 +14,9 @@
  * padding when the three surfaces were split apart.
  */
 export default function DevLayout({ children }: { children: React.ReactNode }) {
-  return <div className="w-full px-6 py-8 2xl:px-10">{children}</div>;
+  return (
+    <AdminOnly>
+      <div className="w-full px-6 py-8 2xl:px-10">{children}</div>
+    </AdminOnly>
+  );
 }

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { PasswordInput } from '@/components/PasswordInput';
 import { signIn } from '@/lib/session';
 
 export default function LoginPage() {
@@ -28,7 +29,7 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md px-6 py-14">
-      <h1 className="h-page mb-6">Doctor sign in</h1>
+      <h1 className="h-page mb-6">Sign in</h1>
       <form onSubmit={submit} className="card space-y-4 p-6">
         <label className="block text-sm font-medium">
           Email
@@ -37,7 +38,7 @@ export default function LoginPage() {
         </label>
         <label className="block text-sm font-medium">
           Password
-          <input className="input mt-1" type="password" autoComplete="current-password" required
+          <PasswordInput autoComplete="current-password" required
             value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         {error && <p role="alert" className="text-sm text-critical-fg">{error}</p>}
@@ -46,7 +47,7 @@ export default function LoginPage() {
         </button>
       </form>
       <p className="mt-4 text-sm text-slate-500">
-        No account? <Link href="/register" className="link">Register as a doctor</Link>
+        No account? <Link href="/register" className="link">Register</Link>
       </p>
     </div>
   );

@@ -7,6 +7,7 @@ import { api, money, type GenericRow, type Health } from '@/lib/api';
 import { AgentOrb } from '@/components/Agent';
 import { DiseaseSearch } from '@/components/DiseaseSearch';
 import { SponsorSlot } from '@/components/SponsorSlot';
+import { useSession } from '@/lib/session';
 
 /**
  * Home.
@@ -27,15 +28,24 @@ const SUGGESTIONS = [
 
 export default function HomePage() {
   const router = useRouter();
+  const session = useSession();
+  // Hidden until known, so a visitor never sees sections that then fail to load.
+  const directory = session.ready && (!session.required || session.user !== null);
+  // Visitors are not given dosing, so do not suggest asking for it.
+  const suggestions = directory ? SUGGESTIONS : SUGGESTIONS.filter((s) => !/dose/i.test(s));
   const [question, setQuestion] = useState('');
   const [health, setHealth] = useState<Health | null>(null);
   const [popular, setPopular] = useState<GenericRow[]>([]);
 
   useEffect(() => {
-    api.get<Health>('/health').then(setHealth).catch(() => setHealth(null));
+    if (!directory) return;
     api.get<{ results: GenericRow[] }>('/browse/generics?limit=8&class=Non-steroidal')
       .then((r) => setPopular(r.results))
       .catch(() => setPopular([]));
+  }, [directory]);
+
+  useEffect(() => {
+    api.get<Health>('/health').then(setHealth).catch(() => setHealth(null));
   }, []);
 
   function ask(q: string) {
@@ -61,7 +71,7 @@ export default function HomePage() {
           </h1>
 
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-500">
-            Brands, generics, dosing, interactions and prices — checked against a verified
+            Brands, generics, {directory && 'dosing, '}interactions and prices — checked against a verified
             catalog of {health?.counts.brands?.toLocaleString() ?? '28,000+'} brands, never
             answered from memory alone.
           </p>
@@ -83,7 +93,7 @@ export default function HomePage() {
           </form>
 
           <div className="mt-4 flex flex-wrap justify-center gap-1.5">
-            {SUGGESTIONS.map((s) => (
+            {suggestions.map((s) => (
               <button
                 key={s}
                 type="button"
@@ -98,7 +108,13 @@ export default function HomePage() {
       </section>
 
       {/* -------------------------------------------- directory bones */}
-      <section className="mx-auto max-w-6xl px-6 py-12">
+      {!directory && session.ready && (
+        <p className="px-6 py-12 text-center text-sm text-slate-500">
+          Disease search, medicine pages and articles are for registered doctors.{' '}
+          <Link href="/login" className="link">Sign in</Link>
+        </p>
+      )}
+      {directory && <section className="mx-auto max-w-6xl px-6 py-12">
         <div className="mb-12 grid gap-6 lg:grid-cols-[1fr_20rem]">
           <div>
             <h2 className="h-section">Find medicines by disease</h2>
@@ -154,7 +170,7 @@ export default function HomePage() {
             </ul>
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

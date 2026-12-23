@@ -24,6 +24,21 @@ export function getToken(): string | null {
   try { return localStorage.getItem(KEY); } catch { return null; }
 }
 
+const VISITOR_KEY = 'pharma-agent-lab:visitor';
+
+/** Random id that lets the API count free questions without an account. */
+export function getVisitorId(): string | undefined {
+  try {
+    const existing = localStorage.getItem(VISITOR_KEY);
+    if (existing) return existing;
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(VISITOR_KEY, id);
+    return id;
+  } catch {
+    return undefined;
+  }
+}
+
 function setToken(token: string | null) {
   try {
     if (token) localStorage.setItem(KEY, token); else localStorage.removeItem(KEY);

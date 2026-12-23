@@ -39,6 +39,8 @@ export interface AgentRunRequest {
   maxSteps?: number;
   conversationId?: string;
   comparisonId?: string;
+  /** Asked by someone not signed in: dosing is withheld. Never set by evals. */
+  guest?: boolean;
   /** Label shown in the comparison table; defaults to a generated one. */
   strategyLabel?: string;
 }

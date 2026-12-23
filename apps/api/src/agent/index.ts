@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { runBaseline, runRouterOnly } from './baseline.js';
+import { guardAnswer } from './guest.js';
 import { runMultiModel } from './multi.js';
 import { persistRun, RunRecorder } from './recorder.js';
 import { runSingleModel, type LoopOutcome } from './single.js';
@@ -49,7 +50,7 @@ export async function runAgent(req: AgentRunRequest): Promise<AgentRunResult> {
     const result: AgentRunResult = {
       ...base,
       runId: null,
-      answer: outcome.answer,
+      answer: req.guest ? guardAnswer(req.question, outcome.answer) : outcome.answer,
       route: outcome.routing.route,
       routeReasoning: outcome.routing.reasoning,
       routeDecidedBy: outcome.routing.decidedBy,

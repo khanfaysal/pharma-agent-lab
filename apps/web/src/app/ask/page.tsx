@@ -1,10 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { api, type AgentRunResult } from '@/lib/api';
+import { api, ApiError, type AgentRunResult } from '@/lib/api';
 import { AnswerBody } from '@/components/AnswerBody';
 import { recordRun } from '@/lib/history';
+import { getVisitorId, useSession } from '@/lib/session';
 import { toChatBody, useSettings } from '@/lib/settings';
 import {
   AgentDisclaimer, AgentOrb, FailureNotice, ReasoningTrace, Sources, narrate, type TraceLine,
@@ -25,6 +27,8 @@ interface Turn {
   question: string;
   run?: AgentRunResult;
   error?: string;
+  /** Out of free questions for today. */
+  limited?: boolean;
   pending: boolean;
 }
 
@@ -41,6 +45,11 @@ function AskView() {
   const [draft, setDraft] = useState('');
   const busy = turns.some((t) => t.pending);
 
+  const session = useSession();
+  const isGuest = session.ready && session.required && !session.user;
+  const remaining = turns.some((t) => t.limited) ? 0
+    : turns.findLast((t) => t.run?.guest)?.run?.guest?.remaining;
+
   const endRef = useRef<HTMLDivElement>(null);
   const seededRef = useRef(false);
 
@@ -56,12 +65,14 @@ function AskView() {
       const run = await api.post<AgentRunResult>('/chat', {
         ...toChatBody(trimmed, settings),
         conversationId: convId,
+        visitorId: getVisitorId(),
       });
       setTurns((prev) => prev.map((t) => (t.id === id ? { ...t, run, pending: false } : t)));
       if (run.status !== 'error') recordRun(run);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      setTurns((prev) => prev.map((t) => (t.id === id ? { ...t, error: message, pending: false } : t)));
+      const limited = err instanceof ApiError && err.status === 429;
+      setTurns((prev) => prev.map((t) => (t.id === id ? { ...t, error: message, limited, pending: false } : t)));
     }
   }, [settings]);
 
@@ -124,7 +135,14 @@ function AskView() {
               </div>
             )}
 
-            {turn.error && <FailureNotice error={turn.error} />}
+            {turn.limited && (
+              <div className="flag-caution">
+                {turn.error}{' '}
+                <Link href="/login" className="underline">Sign in</Link> or{' '}
+                <Link href="/register" className="underline">register</Link>.
+              </div>
+            )}
+            {turn.error && !turn.limited && <FailureNotice error={turn.error} />}
 
             {turn.run && <AgentTurn run={turn.run} />}
           </div>
@@ -133,6 +151,13 @@ function AskView() {
         <div ref={endRef} />
       </div>
 
+      {isGuest && remaining !== 0 && (
+        <p className="text-xs text-slate-500">
+          {remaining === undefined
+            ? '3 free questions a day without signing in.'
+            : `${remaining} free ${remaining === 1 ? 'question' : 'questions'} left today.`}
+        </p>
+      )}
       <form
         onSubmit={(e) => { e.preventDefault(); void send(draft, conversationId); }}
         className="sticky bottom-0 z-10 mt-6 flex gap-2 border-t border-slate-200 bg-canvas pb-5 pt-4"

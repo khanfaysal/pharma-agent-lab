@@ -72,6 +72,8 @@ export const config = {
     // Off by default: turning it on before an administrator exists would lock
     // everyone out. See scripts/make-admin.ts.
     required: str('AUTH_REQUIRED', 'false') === 'true',
+    // Whoever knows this can register as an administrator. Unset = nobody can.
+    adminCode: str('ADMIN_CODE'),
   },
 
   server: {

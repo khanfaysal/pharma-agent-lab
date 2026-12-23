@@ -6,10 +6,16 @@ import { query, vectorBackend } from '../db.js';
 import { embeddingStats } from '../embeddings/index.js';
 import { evaluateArchitectures, evaluateRetrieval, loadCases } from '../eval/runner.js';
 import { describeTiers, availableProviders } from '../providers/registry.js';
+import { claimQuestion, GUEST_LIMIT, publicView, refundQuestion } from '../agent/guest.js';
+import { clientAddress, isGuest, requireAdmin } from './auth.js';
 import { describeTools, executeTool } from '../tools/registry.js';
 import { corpusStats, hybridSearch, lexicalSearch, semanticSearch } from '../vector/store.js';
 
 export const router = Router();
+
+// Developer tools: run history holds every visitor's questions, and compare and
+// eval spend model quota. A new lab route belongs in this list.
+router.use(['/runs', '/compare', '/eval', '/search', '/tools', '/corpus'], requireAdmin);
 
 /** Wrap an async handler so a rejected promise reaches the error middleware. */
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) =>
@@ -115,6 +121,8 @@ const chatSchema = z.object({
   useModelRouter: z.boolean().default(true),
   maxSteps: z.number().int().min(1).max(12).optional(),
   conversationId: z.string().optional(),
+  /** Random id kept by the browser; counts a visitor's free questions. */
+  visitorId: z.string().min(8).max(64).optional(),
 });
 
 router.post('/chat', wrap(async (req, res) => {
@@ -123,7 +131,36 @@ router.post('/chat', wrap(async (req, res) => {
     res.status(400).json({ error: 'invalid body', details: parsed.error.flatten() });
     return;
   }
-  const result = await runAgent(parsed.data);
+  const { visitorId, ...request } = parsed.data;
+
+  if (await isGuest(req)) {
+    const claim = await claimQuestion(clientAddress(req), visitorId);
+    if (!claim) {
+      res.status(429).json({
+        error: `You have used today's ${GUEST_LIMIT} free questions. Sign in as a doctor to continue.`,
+      });
+      return;
+    }
+    // Only the question is taken from the visitor. The other architectures
+    // answer without these rules, and one of them without any data at all. The
+    // prefix keeps a visitor out of a signed-in doctor's conversation.
+    const run = await runAgent({
+      question: request.question,
+      architecture: 'single',
+      guest: true,
+      strategyLabel: 'public search (dosing withheld)',
+      ...(request.conversationId ? { conversationId: `guest:${request.conversationId}` } : {}),
+    });
+    const failed = run.status === 'error';
+    if (failed) await refundQuestion(claim);
+    res.status(failed ? 502 : 200).json({
+      ...publicView(run),
+      guest: { limit: GUEST_LIMIT, remaining: claim.remaining + (failed ? 1 : 0) },
+    });
+    return;
+  }
+
+  const result = await runAgent(request);
   res.status(result.status === 'error' ? 502 : 200).json(result);
 }));
 

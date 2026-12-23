@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, type Health } from '@/lib/api';
+import { useSession } from '@/lib/session';
 
 /**
  * Standing status strip.
@@ -19,7 +20,8 @@ import { api, type Health } from '@/lib/api';
  */
 export function HealthBanner() {
   const pathname = usePathname() ?? '/';
-  const full = pathname === '/dev' || pathname.startsWith('/dev/');
+  const { user } = useSession();
+  const full = user?.role === 'admin' && (pathname === '/dev' || pathname.startsWith('/dev/'));
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
 

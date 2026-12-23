@@ -42,6 +42,10 @@ DIRECTORY (root)                  ASSISTANT            LAB (/dev)
   /settings      assistant options
 ```
 
+Developer tools are for administrators only, whatever `AUTH_REQUIRED` says: the
+API guards the lab routes in `routes/index.ts`, and `AdminOnly` wraps `/dev` and
+`/settings`.
+
 Keep them separate. **Anything showing cost, tokens, latency, step traces, model
 names or retrieval internals belongs under `/dev`.** If a user-facing page starts
 needing those, the feature belongs in dev tools instead. `Nav.tsx` and
@@ -66,9 +70,14 @@ inside results or answers would make both untrustworthy, and the evals with them
 
 ### Doctor accounts
 
-`AUTH_REQUIRED=true` closes the whole API to approved doctors (`requireDoctor` in
-`routes/auth.ts`); the web `AuthGate` only explains it. Create an administrator
-before turning it on: register, then `npm run make-admin -w @lab/api -- <email>`.
+`AUTH_REQUIRED=true` leaves only the AI search (`POST /api/chat`) public and keeps
+the directory for approved doctors. Signed-out questions run with `guest: true`
+(`agent/guest.ts`): dosing is removed from tool results, forbidden in the prompt and
+checked in the answer, and each visitor gets 3 a day (`guest_usage`). Evals never set
+that flag, so measurements are unaffected (`requireDoctor` in `routes/auth.ts`); the web
+`AuthGate` only explains it. Create an administrator
+before turning it on: register as one with `ADMIN_CODE`, or promote an existing
+account with `npm run make-admin -w @lab/api -- <email>`.
 
 ### Conversation history is real
 

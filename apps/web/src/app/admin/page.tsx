@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { api, type DiseaseRow } from '@/lib/api';
+import { DOCTORS_CHANGED } from '@/components/Nav';
 import { useSession } from '@/lib/session';
 
 interface Doctor {
@@ -31,11 +32,15 @@ function Doctors() {
     api.get<{ doctors: Doctor[] }>('/admin/doctors')
       .then((r) => setDoctors(r.doctors)).catch((e: Error) => setError(e.message));
   }, []);
-  useEffect(load, [load]);
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 60_000);
+    return () => clearInterval(timer);
+  }, [load]);
 
   async function setStatus(id: number, status: 'approved' | 'rejected') {
     setError('');
-    try { await api.post(`/admin/doctors/${id}/status`, { status }); load(); }
+    try { await api.post(`/admin/doctors/${id}/status`, { status }); load(); window.dispatchEvent(new Event(DOCTORS_CHANGED)); }
     catch (e) { setError((e as Error).message); }
   }
 
@@ -55,7 +60,7 @@ function Doctors() {
             {doctors.map((d) => (
               <tr key={d.id} className="border-b border-slate-100 last:border-0">
                 <td className="td"><div className="font-medium">{d.full_name}</div><div className="text-slate-500">{d.email}</div></td>
-                <td className="td tabular">{d.bmdc_no}</td>
+                <td className="td tabular">{d.bmdc_no || '—'}</td>
                 <td className="td">{d.specialty ?? '—'}</td>
                 <td className="td">{d.role === 'admin' ? 'Administrator' : d.status}</td>
                 <td className="td whitespace-nowrap text-right">

@@ -5,9 +5,12 @@ import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { refreshSession, useSession } from '@/lib/session';
 
+/** The AI search, and the reader's own local history, need no account. */
+const PUBLIC = ['/', '/ask', '/dashboard', '/login', '/register'];
+
 /**
- * Replaces the page with a sign-in prompt when the site is doctors-only. The
- * API refuses the data regardless; this is so the reader sees why.
+ * Replaces a doctors-only page with a sign-in prompt. The API refuses the data
+ * regardless; this is so the reader sees why.
  */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '/';
@@ -15,7 +18,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => { void refreshSession(); }, []);
 
-  if (pathname === '/login' || pathname === '/register') return <>{children}</>;
+  if (PUBLIC.includes(pathname)) return <>{children}</>;
   // Pages fetch on mount, so hold them until it is known whether they may.
   if (!ready) return <div className="min-h-[50vh]" />;
   if (!required || user) return <>{children}</>;
