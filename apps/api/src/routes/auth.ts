@@ -203,7 +203,7 @@ authRouter.post('/admin/doctors/:id/status', requireAdmin, wrap(async (req, res)
 }));
 
 const articleSchema = z.object({
-  indication_id: z.number({ invalid_type_error: 'Choose a disease.' }).int().positive('Choose a disease.'),
+  indication_id: z.number('Choose a disease.').int().positive('Choose a disease.'),
   kind: z.enum(['article', 'deep_study']),
   title: z.string().trim().min(5, 'Enter a title.').max(250),
   body: z.string().trim().min(50, 'The article is too short.').max(100_000),

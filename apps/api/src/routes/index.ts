@@ -94,7 +94,7 @@ router.get('/search/documents', wrap(async (req, res) => {
 router.post('/search/sql', wrap(async (req, res) => {
   const schema = z.object({
     tool: z.string().min(1),
-    args: z.record(z.unknown()).default({}),
+    args: z.record(z.string(), z.unknown()).default({}),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
