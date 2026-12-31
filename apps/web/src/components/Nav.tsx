@@ -124,7 +124,7 @@ export function Nav() {
       <div className={`flex min-h-[4.5rem] items-stretch gap-8 px-6 ${inDev ? 'w-full 2xl:px-10' : 'mx-auto max-w-6xl'}`}>
         <Link href={inDev ? '/dev' : '/'} className="flex items-center gap-2.5">
           <LogoMark />
-          <span className="font-display text-xl font-semibold tracking-tight text-navy-700">MedIndex</span>
+          <span className="font-display text-xl font-semibold tracking-tight text-navy-700">Medoole</span>
           {inDev && (
             <span className="rounded bg-warn-bg px-1.5 py-0.5 text-xs font-semibold text-warn-fg">dev</span>
           )}

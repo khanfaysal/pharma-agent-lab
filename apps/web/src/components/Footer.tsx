@@ -61,7 +61,7 @@ export function Footer() {
         )}
       </div>
       <div className="mx-auto max-w-6xl px-6 pb-8">
-        <p className="border-t border-navy-600 pt-6 text-sm">MedIndex, medicine directory for Bangladesh</p>
+        <p className="border-t border-navy-600 pt-6 text-sm">Medoole, medicine directory for Bangladesh</p>
       </div>
     </footer>
   );

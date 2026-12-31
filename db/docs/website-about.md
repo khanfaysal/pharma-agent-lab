@@ -1,15 +1,15 @@
 ---
-title: About MedIndex
+title: About Medoole
 source_type: website
-uri: https://medindex.example/about
+uri: https://medoole.example/about
 effective: 2026-02-10
 ---
 
-# About MedIndex
+# About Medoole
 
 ## What we do
 
-MedIndex is a pharmaceutical reference database covering the Bangladesh market.
+Medoole is a pharmaceutical reference database covering the Bangladesh market.
 We index 28,000+ marketed brand packs across 2,500+ generic monographs from 670+
 manufacturers, plus a separate herbal and traditional medicine section.
 
@@ -44,7 +44,7 @@ Manufacturers can pay for sponsored placement. They cannot pay to:
 - influence what the AI assistant says.
 
 Sponsored listings carry a visible label everywhere they appear. If you ever see
-sponsorship affecting clinical content, write to editorial@medindex.example and
+sponsorship affecting clinical content, write to editorial@medoole.example and
 we will publish the correction.
 
 ## Corrections
@@ -68,11 +68,11 @@ language model owes its users that transparency.
 
 | Purpose | Address |
 | --- | --- |
-| General | hello@medindex.example |
-| Data corrections | editorial@medindex.example |
-| Privacy requests | privacy@medindex.example |
-| Security reports | security@medindex.example |
-| API access | api@medindex.example |
-| Legal | legal@medindex.example |
+| General | hello@medoole.example |
+| Data corrections | editorial@medoole.example |
+| Privacy requests | privacy@medoole.example |
+| Security reports | security@medoole.example |
+| API access | api@medoole.example |
+| Legal | legal@medoole.example |
 
-MedIndex, Level 6, Banani, Dhaka 1213, Bangladesh.
+Medoole, Level 6, Banani, Dhaka 1213, Bangladesh.

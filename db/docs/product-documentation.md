@@ -1,15 +1,15 @@
 ---
 title: Product Documentation
 source_type: docs
-uri: https://medindex.example/docs
+uri: https://medoole.example/docs
 effective: 2026-03-01
 ---
 
-# MedIndex Product Documentation
+# Medoole Product Documentation
 
 ## Data model
 
-MedIndex organises pharmaceutical reference data around three core entities and
+Medoole organises pharmaceutical reference data around three core entities and
 several classification hierarchies.
 
 ### Generic

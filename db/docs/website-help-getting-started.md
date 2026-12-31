@@ -1,7 +1,7 @@
 ---
 title: Getting Started
 source_type: website
-uri: https://medindex.example/help/getting-started
+uri: https://medoole.example/help/getting-started
 effective: 2026-02-10
 ---
 
@@ -11,7 +11,7 @@ effective: 2026-02-10
 
 Type a medicine name into the search bar. You can enter a brand name (*Napa*), a
 generic name (*Paracetamol*), a manufacturer (*Square Pharmaceuticals*), or a
-condition (*fever*). MedIndex figures out which one you meant and shows matching
+condition (*fever*). Medoole figures out which one you meant and shows matching
 groups.
 
 If you get too many results, use the filter rail on the left: dosage form,
@@ -77,4 +77,4 @@ result set to CSV and access the REST API.
 
 ## 8. Getting help
 
-Check the FAQ first. For anything else, hello@medindex.example.
+Check the FAQ first. For anything else, hello@medoole.example.

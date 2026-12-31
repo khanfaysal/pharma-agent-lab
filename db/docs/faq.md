@@ -1,7 +1,7 @@
 ---
 title: Frequently Asked Questions
 source_type: faq
-uri: https://medindex.example/help/faq
+uri: https://medoole.example/help/faq
 effective: 2026-03-01
 ---
 
@@ -112,7 +112,7 @@ hour. Institutional plans lift the limits and add bulk export.
 Not for search. Yes for the assistant, saved lists, and export.
 
 ### How do I delete my data?
-Settings → Privacy → Delete account, or email privacy@medindex.example. Your
+Settings → Privacy → Delete account, or email privacy@medoole.example. Your
 account record is removed and search history de-identified within 30 days.
 
 ### Do you sell my data?
@@ -127,7 +127,7 @@ date.
 
 ### Is there an API?
 Yes, for institutional plans. REST, JSON, key-based auth, 10 requests/second.
-Contact api@medindex.example.
+Contact api@medoole.example.
 
 ### Can I scrape the site?
 No — see Terms section 3. Use the API.

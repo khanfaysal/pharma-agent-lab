@@ -31,7 +31,7 @@ const ROUTE_TO_GROUP: Record<Route, ToolGroup> = {
 export function heuristicRoute(question: string): RoutingDecision {
   const q = question.toLowerCase();
 
-  const serviceSignals = /\b(privacy|polic|terms|conditions|retention|retain|delete my|gdpr|consent|cookie|rate limit|quota|api key|account|sign ?up|subscription|scrape|licen[cs]e|liabilit|disclaimer|sponsor|contact|support|how does (the )?(search|assistant)|what (is|does) medindex)\b/;
+  const serviceSignals = /\b(privacy|polic|terms|conditions|retention|retain|delete my|gdpr|consent|cookie|rate limit|quota|api key|account|sign ?up|subscription|scrape|licen[cs]e|liabilit|disclaimer|sponsor|contact|support|how does (the )?(search|assistant)|what (is|does) medoole)\b/;
   const drugSignals = /\b(price|cost|cheap|expensive|taka|bdt|brand|generic|manufactur|company|compan|tablet|capsule|syrup|injection|suspension|mg\b|ml\b|dose|dosage|dosing|side ?effect|contraindicat|interaction|pregnan|indicat|treat|therapy|therapeutic|class|strength|pack|medicine|medication|drug|remedy|prescri|suggest|recommend|used for|good for|cure|relief|symptom|disease|syndrome|disorder)\b/;
 
   const service = serviceSignals.test(q);

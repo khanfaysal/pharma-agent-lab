@@ -1,5 +1,5 @@
 /**
- * The capsule: MedIndex's own mark and hero artwork. Drawn rather than
+ * The capsule: Medoole's own mark and hero artwork. Drawn rather than
  * photographed, so nothing on the page implies a patient, a clinic or a product
  * that is not ours.
  */

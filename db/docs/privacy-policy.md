@@ -1,13 +1,13 @@
 ---
 title: Privacy Policy
 source_type: policy
-uri: https://medindex.example/legal/privacy
+uri: https://medoole.example/legal/privacy
 effective: 2026-01-15
 ---
 
 # Privacy Policy
 
-MedIndex ("we", "us") operates a pharmaceutical reference service for healthcare
+Medoole ("we", "us") operates a pharmaceutical reference service for healthcare
 professionals and the general public. This policy explains what we collect, why
 we collect it, and what control you have over it.
 
@@ -82,7 +82,7 @@ aggregate-impression basis only; a sponsor never learns who viewed their listing
 ## 6. Your Rights
 
 You may request access, correction, export, or deletion of your personal data by
-emailing privacy@medindex.example. We respond within 30 days. Deletion removes
+emailing privacy@medoole.example. We respond within 30 days. Deletion removes
 your account record and de-identifies your search history; it does not remove
 aggregated statistics that have already been computed.
 
@@ -106,4 +106,4 @@ Material changes are announced by email and in-product at least 14 days before
 taking effect. The effective date at the top of this document always reflects
 the current version.
 
-Contact: privacy@medindex.example
+Contact: privacy@medoole.example

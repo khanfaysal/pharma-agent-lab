@@ -289,7 +289,7 @@ and latency broken out per step.
 - Prices, dosing and clinical text come from the source dump as-is. This is a **reference
   database for architecture research**, not a clinical tool, and the prompts instruct the agent to
   refuse personalised dosing decisions.
-- `MedIndex` is a fictional service invented for the document corpus. It is not a real company;
+- `Medoole` is a fictional service invented for the document corpus. It is not a real company;
   the policies and terms in `db/docs/` are plausible test fixtures, not legal documents.
 - The fallback vector scan is `O(n)` per query. Fine here; install pgvector before scaling the
   corpus much past ~10k chunks.

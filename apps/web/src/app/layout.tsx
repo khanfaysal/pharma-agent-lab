@@ -16,7 +16,7 @@ const latin = Albert_Sans({ subsets: ['latin'], variable: '--font-latin', displa
 const bangla = Anek_Bangla({ subsets: ['bengali'], variable: '--font-bangla', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'MedIndex — medicine directory with an AI assistant',
+  title: 'Medoole — medicine directory with an AI assistant',
   description:
     'Search brands, generics, dosing and prices across a verified catalog, and ask an assistant that shows its sources.',
 };

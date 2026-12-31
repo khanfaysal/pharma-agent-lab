@@ -161,7 +161,7 @@ const CASES: Seed[] = [
     question: 'What email address should I use to report a security problem?',
     expected_route: 'rag',
     relevant_refs: ['privacy-policy', 'website-about'],
-    expected_contains: ['security@medindex.example'],
+    expected_contains: ['security@medoole.example'],
     notes: 'A rare literal token. Vector search is weak here; this is the case hybrid_search exists for.',
   },
   {

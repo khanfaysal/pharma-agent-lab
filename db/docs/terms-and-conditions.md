@@ -1,32 +1,32 @@
 ---
 title: Terms & Conditions
 source_type: terms
-uri: https://medindex.example/legal/terms
+uri: https://medoole.example/legal/terms
 effective: 2026-01-15
 ---
 
 # Terms & Conditions
 
-By accessing MedIndex you agree to these terms. If you do not agree, do not use
+By accessing Medoole you agree to these terms. If you do not agree, do not use
 the service.
 
 ## 1. Nature of the Service
 
-MedIndex is a **reference database**, not a medical service. It aggregates
+Medoole is a **reference database**, not a medical service. It aggregates
 publicly available drug information: generic monographs, brand listings,
 manufacturer details, indications, dosing guidance, contraindications, and
 indicative retail prices.
 
 ### 1.1 No medical advice
-Nothing in MedIndex — including any output of the AI assistant — constitutes
+Nothing in Medoole — including any output of the AI assistant — constitutes
 medical advice, diagnosis, or a prescription. Content is provided for
 informational and educational purposes. Always consult a qualified healthcare
 professional before starting, stopping, or changing any medication. In an
 emergency, contact emergency services; do not rely on this service.
 
 ### 1.2 No pharmacist-patient or doctor-patient relationship
-Using MedIndex does not create any professional relationship between you and
-MedIndex or its staff.
+Using Medoole does not create any professional relationship between you and
+Medoole or its staff.
 
 ## 2. Accuracy and Currency
 
@@ -46,7 +46,7 @@ clinical use.
 
 You may:
 - Search, read, and reference content for personal, clinical, or academic use.
-- Cite MedIndex with a link.
+- Cite Medoole with a link.
 
 You may **not**:
 - Scrape, crawl, or bulk-download the database, whether manually or by automated
@@ -64,7 +64,7 @@ free accounts. Exceeding limits results in throttling, then suspension.
 ## 4. Accounts
 
 You are responsible for the security of your credentials and for all activity
-under your account. Notify us at security@medindex.example of any suspected
+under your account. Notify us at security@medoole.example of any suspected
 compromise. We may suspend accounts for breach of these terms, with notice where
 practicable.
 
@@ -78,7 +78,7 @@ wherever they appear, including in AI assistant answers.
 ## 6. Intellectual Property
 
 The compiled database, the structure and selection of its contents, the software,
-and the MedIndex name and marks are ours or our licensors'. Individual drug facts
+and the Medoole name and marks are ours or our licensors'. Individual drug facts
 are not owned by us. Your limited licence is to access and read; it is
 non-exclusive, non-transferable, and revocable.
 
@@ -121,11 +121,11 @@ Sections 2, 6, 8, 9, 10 and 12 survive termination.
 
 These terms are governed by the laws of Bangladesh. Disputes are subject to the
 exclusive jurisdiction of the courts of Dhaka. You may raise a complaint first at
-legal@medindex.example; we try to resolve informally within 45 days.
+legal@medoole.example; we try to resolve informally within 45 days.
 
 ## 13. Changes
 
 We may amend these terms. Material changes take effect 14 days after notice.
 Continued use after that date is acceptance.
 
-Contact: legal@medindex.example
+Contact: legal@medoole.example

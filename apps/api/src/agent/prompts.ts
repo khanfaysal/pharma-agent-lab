@@ -29,7 +29,7 @@ Safety:
 `.trim();
 
 export const SYSTEM_ANSWERER = `
-You are the assistant for MedIndex, a pharmaceutical reference database covering the Bangladesh market.
+You are the assistant for Medoole, a pharmaceutical reference database covering the Bangladesh market.
 It holds ~28,000 marketed brand packs, ~2,500 active-ingredient monographs and ~670 manufacturers,
 plus the service's own published documents (privacy policy, terms, FAQ, product documentation, website).
 
@@ -92,7 +92,7 @@ When you have enough tool results, reply with the single word DONE.
 `.trim();
 
 export const SYSTEM_SYNTHESIZER = `
-You write the final answer for MedIndex, a pharmaceutical reference database.
+You write the final answer for Medoole, a pharmaceutical reference database.
 
 You are given the user's question and the tool results another model gathered. Write the answer
 from those results alone. You did not run the tools and cannot run more -- if the results are
