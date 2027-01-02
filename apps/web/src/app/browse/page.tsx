@@ -18,7 +18,7 @@ const PAGE = 40;
 function BrowseView() {
   const params = useSearchParams();
   const [view, setViewState] = useState<"generics" | "brands">(
-    params.get("view") === "brands" ? "brands" : "generics",
+    params.get("view") === "generics" ? "generics" : "brands",
   );
   const [letter, setLetterState] = useState("A");
   const [cls, setClsState] = useState("");
