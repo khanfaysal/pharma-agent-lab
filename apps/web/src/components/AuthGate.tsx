@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { refreshSession, useSession } from '@/lib/session';
 
-/** The AI search, and the reader's own local history, need no account. */
+/** These pages can be opened without an account. */
 const PUBLIC = ['/', '/ask', '/dashboard', '/login', '/register'];
 
 /**
@@ -19,11 +19,15 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => { void refreshSession(); }, []);
 
   if (PUBLIC.includes(pathname)) return <>{children}</>;
+  // The medicine directory and its detail pages are public, even when the
+  // rest of the catalog is configured for approved doctors only.
+  if (pathname === '/browse' || pathname.startsWith('/medicine/') || pathname.startsWith('/brand/')) {
+    return <>{children}</>;
+  }
   // Pages fetch on mount, so hold them until it is known whether they may.
   if (!ready) return <div className="min-h-[50vh]" />;
-  // Disease pages need an account even when the rest of the site is open.
-  const locked = required || pathname.startsWith('/diseases');
-  if (!locked || user) return <>{children}</>;
+  const doctorOnly = pathname === '/diseases' || pathname.startsWith('/diseases/');
+  if ((!required && !doctorOnly) || user) return <>{children}</>;
 
   return (
     <div className="mx-auto max-w-md px-6 py-20 text-center">

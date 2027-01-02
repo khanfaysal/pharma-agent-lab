@@ -61,11 +61,12 @@ async function currentAccount(req: Request): Promise<Account | null> {
 }
 
 /**
- * With AUTH_REQUIRED on, only the AI search (POST /chat) is public; the
- * directory is for approved doctors.
+ * With AUTH_REQUIRED on, AI search and medicine browsing stay public; disease
+ * pages and other protected routes require an approved doctor.
  */
 export function requireDoctor(req: Request, res: Response, next: NextFunction): void {
   const open = req.path === '/health' || req.path.startsWith('/auth/')
+    || req.path.startsWith('/browse/') || req.path.startsWith('/generics/') || req.path.startsWith('/brands/')
     || (req.method === 'POST' && req.path === '/chat');
   if (!config.auth.required || open) { next(); return; }
   requireAccount(req, res, next);

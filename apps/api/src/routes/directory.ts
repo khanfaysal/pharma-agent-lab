@@ -9,7 +9,7 @@ import { conditionTerms } from '../tools/searchTerms.js';
  */
 export const directoryRouter = Router();
 
-// Disease pages always need an account, even when the rest is open.
+// Disease pages remain restricted to approved doctors.
 directoryRouter.use('/diseases', requireAccount);
 
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) =>
