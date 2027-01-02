@@ -65,8 +65,13 @@ async function currentAccount(req: Request): Promise<Account | null> {
  * pages and other protected routes require an approved doctor.
  */
 export function requireDoctor(req: Request, res: Response, next: NextFunction): void {
+  const publicMedicineRead = req.method === 'GET' && (
+    req.path === '/browse' || req.path.startsWith('/browse/')
+    || req.path === '/generics' || req.path.startsWith('/generics/')
+    || req.path === '/brands' || req.path.startsWith('/brands/')
+  );
   const open = req.path === '/health' || req.path.startsWith('/auth/')
-    || req.path.startsWith('/browse/') || req.path.startsWith('/generics/') || req.path.startsWith('/brands/')
+    || publicMedicineRead
     || (req.method === 'POST' && req.path === '/chat');
   if (!config.auth.required || open) { next(); return; }
   requireAccount(req, res, next);
