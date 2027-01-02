@@ -77,7 +77,7 @@ export const config = {
   },
 
   server: {
-    port: num('API_PORT', 4000),
+    port: num('PORT', num('API_PORT', 4000)),
     webOrigin: str('WEB_ORIGIN', 'http://localhost:3000'),
   },
 } as const;

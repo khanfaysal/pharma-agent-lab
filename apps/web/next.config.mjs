@@ -11,7 +11,11 @@ const nextConfig = {
   outputFileTracingRoot: repoRoot,
   turbopack: { root: repoRoot },
   env: {
-    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000',
+    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL ?? (
+      process.env.NODE_ENV === 'production'
+        ? 'https://medoole-api-707157961098.asia-southeast1.run.app'
+        : 'http://localhost:4000'
+    ),
   },
 };
 export default nextConfig;

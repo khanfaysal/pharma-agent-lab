@@ -35,11 +35,10 @@ const DEV_NAV = [
   { href: '/settings', label: 'Settings' },
 ];
 
-/** The pages this reader can open, leaving out what they would be turned away from. */
+/** Guests can browse medicines and history, but disease search is doctor-only. */
 export function useUserNav() {
-  const { user, required } = useSession();
-  return USER_NAV.filter(({ href }) => user
-    || (href !== '/diseases' && !(required && href === '/browse')));
+  const { user } = useSession();
+  return USER_NAV.filter(({ href }) => user || href !== '/diseases');
 }
 
 /** Fired by the admin page after a decision, so the count does not lag behind it. */
